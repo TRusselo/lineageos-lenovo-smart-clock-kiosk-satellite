@@ -66,6 +66,8 @@ WITH_DEXPREOPT := true
 WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true
 DONT_UNCOMPRESS_PRIV_APPS_DEXS := true
 BOARD_SYSTEMIMAGE_JOURNAL_SIZE := 0
+# Room for 8192 files instead of 129024, whose table takes 31 MB.
+BOARD_SYSTEMIMAGE_EXTFS_INODE_COUNT := 8192
 
 # The mount points of Lenovo's own partitions, which stay as they are.
 BOARD_ROOT_EXTRA_FOLDERS := bt_firmware dsp firmware persist
@@ -100,6 +102,7 @@ PRODUCT_ENFORCE_VINTF_MANIFEST_OVERRIDE := true
 # The graphics driver's libraries are copied as they are.
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
-# Properties
+# Properties. All of them go in system: without the split the build leaves a
+# vendor.prop out.
 BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED := false
-TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
+TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop

@@ -146,6 +146,7 @@ def check(path: Path, vendor: Path, release: str) -> list:
                 found.update(properties(target.read(name).decode()))
         for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-display-8-ks"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "amber"),
+                           ("ro.hardware.egl", "adreno"), ("ro.hardware.gralloc", "msm8953"),
                            ("ro.sf.lcd_density", "300"), ("ro.product.vendor.device", "amber")):
             if found.get(name) != want:
                 problems.append(f"{name} is {found.get(name)!r}, not {want!r}")

@@ -1,0 +1,15 @@
+Leave out the serif CJK font
+
+It takes 24 MB of the 512 MB system partition. Android skips a font that is
+not there, and shows Chinese, Japanese and Korean serif text in the sans font.
+
+--- a/fonts.mk
++++ b/fonts.mk
+@@ -209,7 +209,6 @@
+     NotoSerifArmenian-Regular.otf \
+     NotoSerifBengali-Bold.ttf \
+     NotoSerifBengali-Regular.ttf \
+-    NotoSerifCJK-Regular.ttc \
+     NotoSerifDevanagari-Bold.ttf \
+     NotoSerifDevanagari-Regular.ttf \
+     NotoSerifEthiopic-Bold.otf \

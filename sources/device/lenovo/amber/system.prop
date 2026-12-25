@@ -15,6 +15,3 @@ sdm.debug.disable_skip_validate=1
 
 # Wi-Fi
 wifi.interface=wlan0
-
-# USB
-persist.sys.usb.config=mtp,adb
