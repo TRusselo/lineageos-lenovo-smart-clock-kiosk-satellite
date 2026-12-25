@@ -40,7 +40,7 @@ make test
 # part of the Echo's next build.
 exec 9>"$ECHO_WORKSPACE/tree.lock"
 flock 9
-trap 'rm -rf "$WORK" "$ECHO_WORKSPACE/lineage-18.1/device/lenovo"' EXIT
+trap '"$WORK/repo/scripts/unstage-tree.sh" "$ECHO_WORKSPACE/lineage-18.1" device/lenovo || true; rm -rf "$WORK"' EXIT
 free_gb="$(($(df --output=avail -k "$ECHO_WORKSPACE" | tail -n 1) / 1048576))"
 echo "Free on the workspace: $free_gb GB"
 ((free_gb >= ${MIN_FREE_GB:-60})) || { echo "ERROR: less than ${MIN_FREE_GB:-60} GB free" >&2; exit 1; }

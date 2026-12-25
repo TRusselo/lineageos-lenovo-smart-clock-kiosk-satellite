@@ -105,4 +105,15 @@ stage >/dev/null
 grep -qx 'b patched' "$TREE/device/amazon/dot/product.mk" || fail "patch lost after a source change"
 grep -qx 'd' "$TREE/device/amazon/dot/product.mk" || fail "source change not staged"
 
+# Another repository's pipeline builds in the same tree, so a device can be
+# taken out again. Staging it afterwards must bring everything back.
+mkdir -p "$REPO/sources/device/lenovo/crown"
+echo '# lenovo' >"$REPO/sources/device/lenovo/crown/device.mk"
+stage >/dev/null
+"$REPO_ROOT/scripts/unstage-tree.sh" "$TREE" device/lenovo
+[[ ! -e "$TREE/device/lenovo" ]] || fail "unstaging left the device tree"
+stage >/dev/null
+[[ -f "$TREE/device/lenovo/crown/device.mk" ]] || fail "a tree was not staged again after unstaging"
+grep -qx 'av patched' "$TREE/frameworks/av/av.txt" || fail "upstream patch lost after unstaging"
+
 echo "PASS test-stage-tree"

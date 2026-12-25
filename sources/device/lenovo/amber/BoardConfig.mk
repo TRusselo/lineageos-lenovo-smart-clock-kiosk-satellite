@@ -60,6 +60,13 @@ TARGET_COPY_OUT_PRODUCT := product
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_NO_RECOVERY := true
 
+# system is small. Only Android's core ships precompiled: apps are compiled on
+# the display instead, which makes the first start slower.
+WITH_DEXPREOPT := true
+WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true
+DONT_UNCOMPRESS_PRIV_APPS_DEXS := true
+BOARD_SYSTEMIMAGE_JOURNAL_SIZE := 0
+
 # The mount points of Lenovo's own partitions, which stay as they are.
 BOARD_ROOT_EXTRA_FOLDERS := bt_firmware dsp firmware persist
 

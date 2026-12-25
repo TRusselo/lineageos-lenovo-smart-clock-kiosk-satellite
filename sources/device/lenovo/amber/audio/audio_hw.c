@@ -113,9 +113,13 @@ static bool apply_mixer_settings(const struct mixer_setting* settings, size_t co
 #define AMP_TABLE "/vendor/etc/amber-amp.bin"
 #define AMP_BUS "/dev/i2c-1"
 #define AMP_ADDRESS 0x49
-/* High while the table is written, low to play. init.amber.rc exports it. */
+/* High while the table is written, low to play. init.msm8x53.rc exports it. */
 #define AMP_GPIO "/sys/class/gpio/gpio68/value"
 #define CARD_TRIES 60
+#define AMP_TRIES 8
+/* The bus's clock runs this long before the table is written, as in Lenovo's
+ * app. */
+#define AMP_CLOCK_US 3000000
 
 static const struct pcm_config kOutConfig = {
         .channels = OUT_CHANNELS,
@@ -153,14 +157,15 @@ static void* silence_thread(void* arg) {
     return NULL;
 }
 
-static void load_amp(void) {
+static int load_amp(void) {
     int bus = open(AMP_BUS, O_RDWR | O_CLOEXEC);
     int ret;
 
     if (bus < 0 || ioctl(bus, I2C_SLAVE, AMP_ADDRESS) != 0) {
-        ALOGE("cannot reach the amplifier: %d", errno);
+        ret = -errno;
+        ALOGE("cannot reach the amplifier: %d", ret);
         if (bus >= 0) close(bus);
-        return;
+        return ret;
     }
     set_amp_gpio("1");
     ret = amp_write_table(AMP_TABLE, write_amp, &bus);
@@ -168,30 +173,25 @@ static void load_amp(void) {
     close(bus);
     if (ret < 0) {
         ALOGE("cannot set up the amplifier: %d", ret);
-    } else {
-        ALOGI("amplifier set up with %d registers", ret);
+        return ret;
     }
+    ALOGI("amplifier set up with %d registers", ret);
+    return 0;
 }
 
-/*
- * The sound card appears once the audio DSP runs, which can be after this
- * service starts.
- */
-static void* setup_thread(void* arg __unused) {
+/* Writes the whole table while silence plays. */
+static int set_up_amp(void* cookie __unused) {
     struct pcm_config config = kOutConfig;
-    struct pcm* pcm;
+    struct pcm* pcm = pcm_open(CARD, PCM_SPEAKER, PCM_OUT | PCM_MONOTONIC, &config);
     pthread_t feeder;
-    int i;
+    int ret = -ENODEV;
 
-    for (i = 0; i < CARD_TRIES && !apply_mixer_settings(SETTINGS(kMixerSettings)); i++) {
-        usleep(500000);
-    }
-    pcm = pcm_open(CARD, PCM_SPEAKER, PCM_OUT | PCM_MONOTONIC, &config);
     if (pcm && pcm_is_ready(pcm)) {
         amp_silence = true;
-        if (pthread_create(&feeder, NULL, silence_thread, pcm) == 0) {
-            usleep(500000); /* the clock runs before the amplifier is set up */
-            load_amp();
+        ret = -pthread_create(&feeder, NULL, silence_thread, pcm);
+        if (ret == 0) {
+            usleep(AMP_CLOCK_US);
+            ret = load_amp();
             amp_silence = false;
             pthread_join(feeder, NULL);
         }
@@ -199,6 +199,22 @@ static void* setup_thread(void* arg __unused) {
         ALOGE("cannot open the speaker: %s", pcm ? pcm_get_error(pcm) : "no memory");
     }
     if (pcm) pcm_close(pcm);
+    return ret;
+}
+
+/*
+ * The sound card appears once the audio DSP runs, which can be after this
+ * service starts.
+ */
+static void* setup_thread(void* arg __unused) {
+    int i;
+
+    for (i = 0; i < CARD_TRIES && !apply_mixer_settings(SETTINGS(kMixerSettings)); i++) {
+        usleep(500000);
+    }
+    if (amp_set_up(AMP_TRIES, 500000, set_up_amp, NULL) != 0) {
+        ALOGE("the amplifier is not set up, the speaker may stay silent");
+    }
 
     pthread_mutex_lock(&amp_lock);
     amp_ready = true;

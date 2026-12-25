@@ -63,8 +63,8 @@ if [[ $complete == 0 ]]; then
 fi
 
 unpack() {
-  7z x -y -o"$TMP/$1" "$STOCK/$1.img" "$2" >/dev/null 2>&1 || true
-  [[ -f "$TMP/$1/$2" ]] || die "$2 is not in Lenovo's $1"
+  7z x -y -o"$TMP/$1" "$STOCK/$1.img" "$2" >"$TMP/7z.log" 2>&1 || true
+  [[ -f "$TMP/$1/$2" ]] || { tail -n 20 "$TMP/7z.log" >&2; die "$2 is not in Lenovo's $1"; }
 }
 
 copy_files=()

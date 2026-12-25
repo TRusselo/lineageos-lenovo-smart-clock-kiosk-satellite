@@ -17,3 +17,9 @@ typedef int (*amp_write_t)(void* cookie, uint8_t reg, uint8_t value);
  * it: the registers are paged, so the ones after it could land anywhere.
  */
 int amp_write_table(const char* path, amp_write_t write_reg, void* cookie);
+
+/*
+ * Runs attempt until it returns 0, at most tries times and pause_us apart.
+ * Returns what the last one did.
+ */
+int amp_set_up(int tries, unsigned int pause_us, int (*attempt)(void*), void* cookie);

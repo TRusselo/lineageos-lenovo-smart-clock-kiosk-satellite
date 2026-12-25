@@ -33,3 +33,12 @@ int amp_write_table(const char* path, amp_write_t write_reg, void* cookie) {
     }
     return size / 2;
 }
+
+int amp_set_up(int tries, unsigned int pause_us, int (*attempt)(void*), void* cookie) {
+    int ret = -EINVAL;
+
+    while (tries-- > 0 && (ret = attempt(cookie)) != 0) {
+        if (tries > 0) usleep(pause_us);
+    }
+    return ret;
+}

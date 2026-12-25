@@ -29,7 +29,14 @@ static int run(const void* bytes, size_t size, struct log* log) {
     return ret;
 }
 
+/* Works from the given try on. */
+static int attempt(void* cookie) {
+    int* left = cookie;
+    return --*left > 0 ? -EIO : 0;
+}
+
 int main(void) {
+    int third = 3, never = 100;
     static const uint8_t table[] = {0x00, 0x00, 0x7f, 0x8c, 0x03, 0x11};
     static uint8_t big[4096 * 2 + 2];
     struct log ok = {.fail_at = -1}, retry = {.fail_at = 1, .failures = 2};
@@ -42,5 +49,7 @@ int main(void) {
     assert(run(table, 5, &none) == -EINVAL && run(table, 0, &none) == -EINVAL);
     assert(run(big, sizeof(big), &none) == -EINVAL && none.count == 0);
     assert(amp_write_table("/nonexistent", record, &none) == -ENOENT);
+    assert(amp_set_up(10, 0, attempt, &third) == 0 && third == 0);
+    assert(amp_set_up(10, 0, attempt, &never) == -EIO && never == 90);
     puts("PASS amber amplifier");
 }
