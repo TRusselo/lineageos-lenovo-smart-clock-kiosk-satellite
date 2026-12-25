@@ -7,3 +7,10 @@
 # The audio DSP, and the bus the amplifier is on
 /dev/adsprpc-smd          0664   system     system
 /dev/i2c-1                0660   audioserver audio
+# The sensors HAL reads its chips here.
+/dev/i2c-2                0660   system     system
+
+# The camera. Its service runs as camera, Android's side as cameraserver.
+/dev/video*               0660   system     camera
+/dev/media*               0660   system     camera
+/dev/v4l-subdev*          0660   system     camera

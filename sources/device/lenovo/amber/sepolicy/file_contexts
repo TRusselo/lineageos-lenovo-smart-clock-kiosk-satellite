@@ -5,3 +5,4 @@
 /persist(/.*)?          u:object_r:rootfs:s0
 
 /(vendor|system/vendor)/bin/amber_buttons    u:object_r:amber_buttons_exec:s0
+/(vendor|system/vendor)/bin/mm-qcamera-daemon    u:object_r:amber_camera_exec:s0

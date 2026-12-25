@@ -29,6 +29,14 @@ MUST_HAVE = (
     r"VENDOR/etc/init/hw/init\.msm8x53\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",
     r"VENDOR/lib/libsparse_shim\.so$", r"VENDOR/etc/media_codecs\.xml$", r"VENDOR/usr/idc/himax-touchscreen\.idc$",
     r"VENDOR/bin/amber_buttons$", r"VENDOR/etc/init/amber_buttons\.rc$",
+    # Sensors and camera
+    r"VENDOR/lib/hw/sensors\.amber\.so$", r"VENDOR/lib/hw/android\.hardware\.sensors@1\.0-impl\.so$",
+    r"VENDOR/bin/hw/android\.hardware\.sensors@1\.0-service$",
+    r"VENDOR/etc/permissions/android\.hardware\.sensor\.accelerometer\.xml$",
+    r"VENDOR/bin/hw/android\.hardware\.camera\.provider@2\.4-service$",
+    r"VENDOR/lib/hw/android\.hardware\.camera\.provider@2\.4-impl\.so$", r"VENDOR/etc/init/amber_camera\.rc$",
+    r"VENDOR/etc/camera/camera_config\.xml$", r"SYSTEM/etc/camera$",
+    r"VENDOR/etc/permissions/android\.hardware\.camera\.front\.xml$",
     r"SYSTEM/bin/bootctl$", r"VENDOR/bin/hw/android\.hardware\.boot@1\.0-service$",
     r"VENDOR/lib/hw/gralloc\.msm8953\.so$", r"VENDOR/lib/hw/hwcomposer\.msm8953\.so$",
     r"VENDOR/lib/hw/lights\.msm8953\.so$", r"VENDOR/lib/hw/audio\.primary\.amber\.so$",
@@ -223,7 +231,8 @@ def check(path: Path, vendor: Path, release: str) -> list:
         problems += library_problems([name for name in ours if name in libraries], libraries,
                                      adapters((REPO / "sources/device/lenovo/amber/BoardConfig.mk").read_text()))
         manifest = target.read("VENDOR/etc/vintf/manifest.xml").decode() if "VENDOR/etc/vintf/manifest.xml" in files else ""
-        for service in ("android.hardware.boot", "android.hardware.media.omx"):
+        for service in ("android.hardware.boot", "android.hardware.camera.provider", "android.hardware.media.omx",
+                        "android.hardware.sensors"):
             if f"<name>{service}</name>" not in manifest:
                 problems.append(f"the vendor manifest has no {service}")
         found = {}

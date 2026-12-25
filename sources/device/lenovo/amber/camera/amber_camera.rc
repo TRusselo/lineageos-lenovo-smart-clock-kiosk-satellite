@@ -1,0 +1,9 @@
+# Lenovo's camera service. It drives the camera; the camera HAL asks it for
+# pictures over a socket in /data/misc/camera.
+on post-fs-data
+    mkdir /data/misc/camera 0770 camera camera
+
+service vendor.amber_camera /vendor/bin/mm-qcamera-daemon
+    class late_start
+    user camera
+    group camera system inet input graphics

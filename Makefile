@@ -32,3 +32,5 @@ test:
 	  tests/amber_amp_test.c sources/device/lenovo/amber/audio/amp.c && out-test/amber_amp_test
 	$(CC) -Wall -Werror -Isources/device/lenovo/amber/buttons -o out-test/amber_buttons_test \
 	  tests/amber_buttons_test.c sources/device/lenovo/amber/buttons/buttons.c && out-test/amber_buttons_test
+	$(CC) -Wall -Werror -Isources/device/lenovo/amber/sensors -o out-test/amber_sensors_test \
+	  tests/amber_sensors_test.c sources/device/lenovo/amber/sensors/convert.c -lm && out-test/amber_sensors_test
