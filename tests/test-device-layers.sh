@@ -90,6 +90,8 @@ done
 if grep -q ':lib/libOmxCore.so:' blobs/amber/files.txt; then
   grep -q '^USE_DEVICE_SPECIFIC_MEDIA := true' sources/device/lenovo/amber/BoardConfig.mk ||
     fail "amber takes Lenovo's video libraries and builds Qualcomm's too"
+  grep -q '^USE_DEVICE_SPECIFIC_AUDIO := true' sources/device/lenovo/amber/BoardConfig.mk ||
+    fail "Qualcomm's audio encoders need the video libraries amber leaves out"
 fi
 for folder in $(sed -n 's/^BOARD_ROOT_EXTRA_FOLDERS := //p' sources/device/lenovo/amber/BoardConfig.mk); do
   grep -q "^/$folder(/" sources/device/lenovo/amber/sepolicy/file_contexts || fail "amber's /$folder has no label"

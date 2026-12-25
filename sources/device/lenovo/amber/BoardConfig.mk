@@ -106,8 +106,10 @@ TARGET_LD_SHIM_LIBS := /vendor/lib/librecovery_updater_msm.so|libsparse_shim.so
 TARGET_LD_SHIM_LIBS += /vendor/lib/hw/android.hardware.bluetooth@1.0-impl-qti.so|libbase_shim.so
 
 # The video libraries are Lenovo's (blobs/amber/files.txt). This leaves out the
-# tree's own, which have the same names.
+# tree's own, which have the same names, and its audio code, which needs those.
+# The audio HAL is ours (audio/).
 USE_DEVICE_SPECIFIC_MEDIA := true
+USE_DEVICE_SPECIFIC_AUDIO := true
 
 # HIDL
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
