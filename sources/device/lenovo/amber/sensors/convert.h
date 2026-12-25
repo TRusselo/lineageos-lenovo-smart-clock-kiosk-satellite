@@ -8,9 +8,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Proximity counts. They rise as something comes closer. */
-#define PROXIMITY_NEAR 150
-#define PROXIMITY_FAR 100
+/* Proximity counts. They rise as something comes closer: 40 to 60 with nobody
+ * there, 120 and more from about a foot away. */
+#define PROXIMITY_NEAR 120
+#define PROXIMITY_FAR 90
 
 /* The BMA253's six data registers, at 4 g, to m/s2 along the screen's axes. */
 void accel_convert(const uint8_t raw[6], float out[3]);

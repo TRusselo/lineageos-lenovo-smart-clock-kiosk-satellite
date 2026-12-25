@@ -35,6 +35,12 @@ int main(void) {
     assert(fabsf(light_convert(153) - 52.46f) < 0.05f);
     assert(light_convert(65535) > 22000);
 
+    /* As recorded on a display: an empty room, a hand or a person a foot away. */
+    assert(!proximity_near(false, 61));
+    assert(!proximity_near(true, 86));
+    assert(proximity_near(false, 124));
+    assert(proximity_near(false, 445));
+
     /* Near and far keep apart, so a hand at the edge does not flicker. */
     assert(!proximity_near(false, 43));
     assert(!proximity_near(false, PROXIMITY_NEAR - 1));
