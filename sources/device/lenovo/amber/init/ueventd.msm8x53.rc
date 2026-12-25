@@ -1,0 +1,9 @@
+# Graphics
+/dev/kgsl                 0666   system     system
+/dev/kgsl-3d0             0666   system     system
+/dev/ion                  0664   system     system
+/dev/mdss_rotator         0664   system     system
+
+# The audio DSP, and the bus the amplifier is on
+/dev/adsprpc-smd          0664   system     system
+/dev/i2c-1                0660   audioserver audio

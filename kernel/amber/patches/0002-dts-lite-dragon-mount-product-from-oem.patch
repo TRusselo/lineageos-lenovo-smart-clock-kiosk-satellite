@@ -1,0 +1,21 @@
+diff --git a/arch/arm64/boot/dts/qcom/apq8053-lite-dragon.dtsi b/arch/arm64/boot/dts/qcom/apq8053-lite-dragon.dtsi
+index 3cde9e9f..125c260a 100644
+--- a/arch/arm64/boot/dts/qcom/apq8053-lite-dragon.dtsi
++++ b/arch/arm64/boot/dts/qcom/apq8053-lite-dragon.dtsi
+@@ -173,7 +173,15 @@
+ 		fstab {
+ 			/delete-node/ system;
+ 			vendor {
+-				fsmgr_flags = "wait,slotselect,avb";
++				fsmgr_flags = "wait,slotselect";
++			};
++			product {
++				compatible = "android,product";
++				dev = "/dev/block/platform/soc/7824900.sdhci/by-name/oem";
++				type = "ext4";
++				mnt_flags = "ro,barrier=1,discard";
++				fsmgr_flags = "wait,slotselect";
++				status = "ok";
+ 			};
+ 		};
+ 	};

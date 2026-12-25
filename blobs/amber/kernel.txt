@@ -1,0 +1,2 @@
+# The kernel package (kernel/amber/README.md): version, file, sha256.
+1 amber-kernel-1.tar.gz 5705ab5b33af5589bb850ca60f86b10ad3c93403cce93fa5ab05fe8ea8ee1a75

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give CHANGELOG-lidar.md its next release, or print a release's notes.
+"""Give CHANGELOG-amber.md its next release, or print a release's notes.
 
 usage: scripts/ci/next-release.py release <upstream tag or "">
        scripts/ci/next-release.py notes
@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-CHANGELOG = Path("CHANGELOG-lidar.md")
+CHANGELOG = Path("CHANGELOG-amber.md")
 
 
 def release(text: str, date: str, upstream: str):
@@ -21,7 +21,7 @@ def release(text: str, date: str, upstream: str):
     heading = f"## {number} - {date}\n"
     if upstream:
         heading += (f"\n### Updated\n- Everything in upstream's [{upstream}](https://github.com/jxlarrea/"
-                    f"lineageos-echo-kiosk-satellite/releases/tag/{upstream}) that applies to the Echo Plus.\n")
+                    f"lineageos-echo-kiosk-satellite/releases/tag/{upstream}) that applies to the Lenovo Smart Display.\n")
     if re.search(r"^## Unreleased\n", text, re.M):
         return re.sub(r"^## Unreleased\n", lambda _: heading, text, count=1, flags=re.M), number
     first = re.search(r"^## ", text, re.M)

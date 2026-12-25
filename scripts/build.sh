@@ -10,7 +10,11 @@ WORKSPACE_DIR="$(realpath "${ECHO_WORKSPACE:-$REPO_ROOT/workspace}")"
 TREE="$(realpath "${LINEAGE_TREE:-$WORKSPACE_DIR/lineage-18.1}")"
 DEVICE="${DEVICE:-}"
 CONTAINER="lineage-18.1-$DEVICE-build"
-BUILD_TARGET="${BUILD_TARGET:-bacon}"
+# amber has no recovery yet, so it builds images for fastboot instead of an
+# update zip.
+DEFAULT_TARGET=bacon
+[[ "$DEVICE" == amber ]] && DEFAULT_TARGET=updatepackage
+BUILD_TARGET="${BUILD_TARGET:-$DEFAULT_TARGET}"
 # CLEAN=1 empties the device's output folder first. The build never deletes
 # what a device stopped installing, such as an app taken out of the image,
 # and the zip packs the whole folder, so release builds use it.
@@ -66,6 +70,7 @@ device_name() {
     athena) echo "Echo Show 8 (2nd gen)" ;;
     donut) echo "Echo Dot (3rd gen)" ;;
     lidar) echo "Echo Plus (2nd gen)" ;;
+    amber) echo "Lenovo Smart Display 8" ;;
   esac
 }
 

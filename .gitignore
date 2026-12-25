@@ -12,3 +12,4 @@ handoff*
 .playwright-mcp/*
 GEMINI.md
 AGENTS.md
+out-test/

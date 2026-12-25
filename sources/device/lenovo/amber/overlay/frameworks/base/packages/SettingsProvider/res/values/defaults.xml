@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- The panel is mounted sideways: Android turns the picture by 270
+         degrees, as Lenovo's system does, and never on its own. -->
+    <bool name="def_accelerometer_rotation">false</bool>
+    <integer name="def_user_rotation">3</integer>
+</resources>

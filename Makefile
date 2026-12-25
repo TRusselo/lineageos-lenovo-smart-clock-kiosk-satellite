@@ -1,4 +1,4 @@
-DEVICES := crown cronos checkers athena biscuit donut lidar
+DEVICES := crown cronos checkers athena biscuit donut lidar amber
 
 .PHONY: sync docker stage test check $(DEVICES)
 
@@ -24,3 +24,8 @@ test:
 	bash tests/test-device-layers.sh
 	python3 tests/test_lidar_kernel.py
 	python3 tests/test_ci_release.py
+	python3 tests/test_amber_amp.py
+	python3 tests/test_amber_stock.py
+	python3 tests/test_amber_image.py
+	mkdir -p out-test && $(CC) -Wall -Werror -Isources/device/lenovo/amber/audio -o out-test/amber_amp_test \
+	  tests/amber_amp_test.c sources/device/lenovo/amber/audio/amp.c && out-test/amber_amp_test

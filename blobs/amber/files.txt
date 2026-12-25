@@ -1,0 +1,31 @@
+# What the Lenovo Smart Display 8 (amber)'s image takes from Lenovo's own
+# firmware, OIMK.211005.001: the graphics driver, the graphics and Wi-Fi
+# firmware and the library that tells the bootloader a slot starts.
+# partition:source:destination in vendor:sha256:size
+vendor_a:lib/egl/eglSubDriverAndroid.so:lib/egl/eglSubDriverAndroid.so:9cfdda8d44580a25bc629c3e25a3b316e5b879428bb494eb8f26ea18f60c15f5:104920
+vendor_a:lib/egl/libEGL_adreno.so:lib/egl/libEGL_adreno.so:b41ac47cd68351e4c96e63164a85b3e0fc0dcc95a4e675c37ffc1251ac1c3d7d:76496
+vendor_a:lib/egl/libGLESv1_CM_adreno.so:lib/egl/libGLESv1_CM_adreno.so:45d5320684557ca7e5166824070ca18ba6b3ae622ca07a6b07a959a969fe9381:162264
+vendor_a:lib/egl/libGLESv2_adreno.so:lib/egl/libGLESv2_adreno.so:689b6b29a533964ff766477eb9b8c27dee3b1fbd5da7b704c32416c6abd1cc3a:3307196
+vendor_a:lib/egl/libq3dtools_adreno.so:lib/egl/libq3dtools_adreno.so:06dd762e9eeafca01f3e0951e362f4bee2a49f37d6fc94d2077b68ab5bcca264:458436
+vendor_a:lib/hw/bootctrl.msm8x53.so:lib/hw/bootctrl.msm8x53.so:b6c5d7616b4cd6df756996106b1704dad11d590a4cc051036b1dda74c48c0508:28944
+vendor_a:lib/hw/vulkan.msm8x53.so:lib/hw/vulkan.msm8x53.so:5f449761e3296c642aafecabc2d66b729ac5851736a97a4dae86ef2969e873e1:3343944
+vendor_a:lib/libC2D2.so:lib/libC2D2.so:91cd9ec60901b928c6cd5c1c55cacd0d2c558f4cf8f8e2b4bb3d764881032498:129072
+vendor_a:lib/libadreno_utils.so:lib/libadreno_utils.so:eb38c28162dcb0bea82c1d5bbb551a3b69939918a91148e102c3943c43739961:32776
+vendor_a:lib/libc2d30-a4xx.so:lib/libc2d30-a4xx.so:a344b13422018bc566654955b532d4e46017b348bb7af9b33fcc664b6d2bd5f1:702772
+vendor_a:lib/libc2d30-a3xx.so:lib/libc2d30-a3xx.so:a637126437b2eaf14e92de3ba5eec1f4ce2fb3632fc9b16e1f8ec961210a4e73:720072
+vendor_a:lib/libc2d30_bltlib.so:lib/libc2d30_bltlib.so:4c0be5b69928f4f944a25884fde89678469f5d6b1649f5efd86b37935df4534f:572172
+vendor_a:lib/libgsl.so:lib/libgsl.so:17eac8fc40743755a469defd232dde63672111ff0c09e664eb6682a3aa1bf0cb:1007652
+vendor_a:lib/libllvm-glnext.so:lib/libllvm-glnext.so:e00285d0fba9de113bda58009a9f625a58c132dc987cb792da2d196733a3eeac:8354044
+vendor_a:lib/libllvm-qgl.so:lib/libllvm-qgl.so:4630bdee1af9567f8e0b68e7b5907708f208b47aa9eb330cf7232b9ddafcdb77:8353708
+system_a:system/lib/librecovery_updater_msm.so:lib/librecovery_updater_msm.so:8aff7027b4aaa755ce0a45a66a88f4fd71459435389f573c6e5c2db86b8fec40:45412
+system_a:system/etc/firmware/a506_zap.b00:firmware/a506_zap.b00:f68aeb6f0a1ec49c4462d878447ba5fe337a4fa0f36c661dd829b982c1541ced:148
+system_a:system/etc/firmware/a506_zap.b01:firmware/a506_zap.b01:daf2d600fed905725a77bdf9d6ef4ad7c3a89516ff299d5df6237baff57f1988:6536
+system_a:system/etc/firmware/a506_zap.b02:firmware/a506_zap.b02:fe8dead286927c662da0769589c739f914c130271429701606bd7662e91930fd:5188
+system_a:system/etc/firmware/a506_zap.elf:firmware/a506_zap.elf:a900d9911f24d62ffe565d572362696ad7c09b23296c2ace3ed60bef3fb35cc7:17476
+system_a:system/etc/firmware/a506_zap.mdt:firmware/a506_zap.mdt:9dde985b425d0bbb2051948eb63039f015ec5ba97db21bea263fa563e696a7e5:6684
+system_a:system/etc/firmware/a530_gpmu.fw2:firmware/a530_gpmu.fw2:b9d62d18d6be9b4647b544aeb085c2174ac09d455d42bcc619a50dbab8abfc4d:8052
+system_a:system/etc/firmware/a530_pfp.fw:firmware/a530_pfp.fw:3c3fe8b35a6f90a1bcbab280735d9ef7f36f907e74b37076a9f92d48eba65ca9:16020
+system_a:system/etc/firmware/a530_pm4.fw:firmware/a530_pm4.fw:6419f35956ec7307af83723fedfba752520bacd8389eda0d0120e185e4cb1d3f:19572
+system_a:system/etc/firmware/wlan/qca_cld/WCNSS_cfg.dat:firmware/wlan/qca_cld/WCNSS_cfg.dat:809289312e2ae46740eb73216355cb04475991a7a0f544a5400fd04bf0709a57:10234
+system_a:system/etc/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini:firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini:6e6904ae33df2a5898f314a200e58d74b03a214e0087f981c939020b0c40b0c1:14421
+oem_a:firmware/bdwlan30.bin:firmware/bdwlan30.bin:a79af434dcd49ef88745da615a5bb251c0a424231c799eea70316ec07ceb2cc6:8124

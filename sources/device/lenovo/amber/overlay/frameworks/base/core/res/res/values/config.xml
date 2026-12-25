@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- A Wi-Fi only tablet with no telephony. -->
+    <bool name="config_voice_capable">false</bool>
+    <bool name="config_sms_capable">false</bool>
+    <bool name="config_mobile_data_capable">false</bool>
+
+    <!-- The display has no navigation keys of its own. -->
+    <bool name="config_showNavigationBar">true</bool>
+
+    <!-- It has no battery, so plugging it in starts it with the screen on. -->
+    <bool name="config_unplugTurnsOnScreen">true</bool>
+</resources>

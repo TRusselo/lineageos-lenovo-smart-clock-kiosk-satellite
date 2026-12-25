@@ -73,6 +73,18 @@ for switch in 'ECHO_WIFI_OVERLAY_IN_PRODUCT := true' 'ECHO_SHOW_AMZNAEC := false
   ! grep -rFq "$switch" patches device common || fail "$switch is set outside athena's device tree"
 done
 
+# The Lenovo Smart Display 8 takes the Echo Shows' layers, and nothing of one
+# Echo's.
+AMBER_MK=sources/device/lenovo/amber/lineage_amber.mk
+for layer in vendor/kiosk-satellite/config/common.mk vendor/kiosk-satellite/config/show.mk device/kiosk-satellite/amber/device.mk; do
+  grep -q "$layer" "$AMBER_MK" || fail "amber does not inherit $layer"
+done
+[[ "$(grep -n -F 'ECHO_SHOW_AMZNAEC := false' "$AMBER_MK" | cut -d: -f1)" -lt \
+   "$(grep -n 'vendor/kiosk-satellite/config/common.mk' "$AMBER_MK" | cut -d: -f1)" ]] ||
+  fail "amber does not turn the echo canceller off before it inherits the layers"
+! grep -rq -E '(device|vendor)/amazon|kiosk-satellite/(config/dot.mk|biscuit|donut|lidar|crown|cronos|checkers|athena)' \
+    sources/device/lenovo/amber device/amber || fail "amber inherits an Echo's tree"
+
 # One Show's settings in neither shared layer.
 for part in ro.echo.hostname= asr_capture ro.vendor.amznaec.engine= ro.vendor.amznaec.enable= \
     media_vol_default noise_suppression privacy_hold; do

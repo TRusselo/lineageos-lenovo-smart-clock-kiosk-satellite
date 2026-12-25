@@ -1,0 +1,17 @@
+# Lenovo Smart Display 8" (amber): additions for LineageOS 18.1 (Android 11),
+# on top of the display's own Android 8.1 config (boottest/config-userdebug).
+# Required by Android 11's base config for 4.9 kernels:
+CONFIG_CRYPTO_SHA512=y
+CONFIG_INET_UDP_DIAG=y
+CONFIG_MEMBARRIER=y
+CONFIG_NET_CLS_BPF=y
+CONFIG_NET_SCH_INGRESS=y
+CONFIG_NET_IPGRE_DEMUX=y
+CONFIG_PPTP=y
+# Lets netd hear when a data limit is reached:
+CONFIG_NETFILTER_XT_MATCH_QUOTA2_LOG=y
+# Used by "adb remount" on debug builds:
+CONFIG_OVERLAY_FS=y
+# On in LineageOS 18.1's own msm8953 4.9 kernel:
+CONFIG_TMPFS_XATTR=y
+CONFIG_TMPFS_POSIX_ACL=y
