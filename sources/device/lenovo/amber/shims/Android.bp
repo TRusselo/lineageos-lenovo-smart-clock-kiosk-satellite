@@ -1,0 +1,11 @@
+//
+// SPDX-FileCopyrightText: 2026 The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libsparse_shim",
+    vendor: true,
+    srcs: ["sparse_crc32.c"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

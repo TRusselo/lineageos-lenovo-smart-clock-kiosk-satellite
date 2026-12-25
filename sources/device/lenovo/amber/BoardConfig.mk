@@ -98,6 +98,10 @@ WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 # SELinux is permissive (the kernel command line). These only label folders.
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
 
+# Lenovo's partition table code wants a function under a name Android 11 no
+# longer has (shims/). Boot control, and with it the whole start, needs it.
+TARGET_LD_SHIM_LIBS := /vendor/lib/librecovery_updater_msm.so|libsparse_shim.so
+
 # HIDL
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
 PRODUCT_ENFORCE_VINTF_MANIFEST_OVERRIDE := true

@@ -2,7 +2,9 @@
 ro.hardware.audio.primary=amber
 ro.audio.flinger_standbytime_ms=3000
 
-# Display
+# Display. The 800x1280 panel is mounted sideways: with this Android sees an
+# upright 1280x800 one. The touchscreen turns with it (configs/idc).
+ro.surface_flinger.primary_display_orientation=ORIENTATION_270
 ro.hardware.egl=adreno
 ro.hardware.gralloc=msm8953
 ro.hardware.hwcomposer=msm8953

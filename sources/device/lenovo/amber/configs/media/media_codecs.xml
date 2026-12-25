@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    No codecs of the device's own: Android's software codecs have their own
+    list. Without this file Android gives up on those too, and nothing plays.
+-->
+<MediaCodecs />

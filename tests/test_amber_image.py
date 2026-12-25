@@ -77,6 +77,36 @@ class Vbmeta(unittest.TestCase):
         self.assertEqual(len(check.vbmeta_problems(b"nope" * 100)), 1)
 
 
+class Libraries(unittest.TestCase):
+    """Lenovo's libraries find every function they need in this image."""
+    LIBS = {"SYSTEM/lib/libsparse.so": ([], set(), {"_Z12sparse_crc32jPKvj"}),
+            "SYSTEM/lib/libc.so": ([], set(), {"read"}),
+            "VENDOR/lib/librecovery_updater_msm.so": (["libsparse.so", "libc.so"], {"sparse_crc32", "read"}, set()),
+            "VENDOR/lib/libsparse_shim.so": ([], set(), {"sparse_crc32"})}
+
+    def test_names_a_function_nothing_offers(self):
+        problems = check.library_problems(["VENDOR/lib/librecovery_updater_msm.so"], self.LIBS, {})
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("sparse_crc32", problems[0])
+
+    def test_counts_the_adapter(self):
+        shims = {"VENDOR/lib/librecovery_updater_msm.so": ["libsparse_shim.so"]}
+        self.assertEqual(check.library_problems(["VENDOR/lib/librecovery_updater_msm.so"], self.LIBS, shims), [])
+
+    def test_names_a_missing_library(self):
+        libs = {"VENDOR/lib/a.so": (["libgone.so"], set(), set())}
+        self.assertIn("libgone.so", check.library_problems(["VENDOR/lib/a.so"], libs, {})[0])
+
+    def test_reads_a_real_library(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, library = Path(folder) / "a.c", Path(folder) / "a.so"
+            source.write_text("extern int wanted(void); int offered(void) { return wanted(); }")
+            subprocess.run(["cc", "-shared", "-fPIC", "-nostdlib", "-o", library, source], check=True)
+            _, wants, offers = check.library(library.read_bytes())
+        self.assertIn("wanted", wants)
+        self.assertIn("offered", offers)
+
+
 class Size(unittest.TestCase):
     def test_sparse_images_count_unpacked(self):
         sparse = struct.pack("<IHHHHIIII", 0xED26FF3A, 1, 0, 28, 12, 4096, 1000, 3, 0)

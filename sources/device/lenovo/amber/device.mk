@@ -48,7 +48,8 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.boot@1.0-impl \
     android.hardware.boot@1.0-service \
-    bootctl
+    bootctl \
+    libsparse_shim
 
 # Display
 PRODUCT_PACKAGES += \
@@ -63,6 +64,14 @@ PRODUCT_PACKAGES += \
     hwcomposer.msm8953 \
     libtinyxml \
     memtrack.msm8953
+
+# The touchscreen is mounted sideways, as the panel is (system.prop).
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/idc/himax-touchscreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/himax-touchscreen.idc
+
+# Codecs: Android's own, in software.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml
 
 # Backlight
 PRODUCT_PACKAGES += \

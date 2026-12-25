@@ -27,6 +27,7 @@ MUST_HAVE = (
     # What starts the display
     r"VENDOR/etc/fstab\.msm8x53$", r"VENDOR/etc/init/hw/init\.msm8x53\.rc$",
     r"VENDOR/etc/init/hw/init\.msm8x53\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",
+    r"VENDOR/lib/libsparse_shim\.so$", r"VENDOR/etc/media_codecs\.xml$", r"VENDOR/usr/idc/himax-touchscreen\.idc$",
     r"SYSTEM/bin/bootctl$", r"VENDOR/bin/hw/android\.hardware\.boot@1\.0-service$",
     r"VENDOR/lib/hw/gralloc\.msm8953\.so$", r"VENDOR/lib/hw/hwcomposer\.msm8953\.so$",
     r"VENDOR/lib/hw/lights\.msm8953\.so$", r"VENDOR/lib/hw/audio\.primary\.amber\.so$",
@@ -106,6 +107,80 @@ def image_size(head: bytes, file_size: int) -> int:
     return file_size
 
 
+def library(data: bytes) -> tuple:
+    """The libraries an ELF file needs, the functions it takes from them, and those it offers."""
+    if data[:4] != b"\x7fELF":
+        return [], set(), set()
+    wide = data[4] == 2
+    if wide:
+        at, size, count = struct.unpack_from("<Q", data, 40)[0], *struct.unpack_from("<HH", data, 58)
+        sections = [struct.unpack_from("<IIQQQQIIQQ", data, at + i * size) for i in range(count)]
+    else:
+        at, size, count = struct.unpack_from("<I", data, 32)[0], *struct.unpack_from("<HH", data, 46)
+        sections = [struct.unpack_from("<10I", data, at + i * size) for i in range(count)]
+    needed, wants, offers = [], set(), set()
+    for _, kind, _, _, start, length, link, _, _, _ in sections:
+        if kind not in (6, 11):
+            continue
+        text = sections[link][4]
+
+        def name(offset):
+            return data[text + offset:data.index(b"\0", text + offset)].decode()
+
+        if kind == 6:  # what the linker reads: 1 is a needed library
+            for tag, value in struct.iter_unpack("<qQ" if wide else "<iI", data[start:start + length]):
+                if tag == 0:
+                    break
+                if tag == 1:
+                    needed.append(name(value))
+        else:
+            for symbol in struct.iter_unpack("<IBBHQQ" if wide else "<IIIBBH", data[start:start + length]):
+                offset, info, section = (symbol[0], symbol[1], symbol[3]) if wide else (symbol[0], symbol[3], symbol[5])
+                if section:
+                    offers.add(name(offset))
+                elif offset and info >> 4 == 1:  # global, and not weak
+                    wants.add(name(offset))
+    return needed, wants, offers
+
+
+def library_problems(names: list, libraries: dict, shims: dict) -> list:
+    """The functions the libraries `names` want and nothing they load offers.
+
+    `libraries` has library() of everything in the image, `shims` the adapters
+    the linker loads with a library (TARGET_LD_SHIM_LIBS).
+    """
+    paths = {}
+    for path in libraries:
+        paths.setdefault(path.rsplit("/", 1)[-1], path)
+    problems = []
+    for start in names:
+        loaded, waiting, offered, gone = set(), [start], set(), []
+        while waiting:
+            path = waiting.pop()
+            if path in loaded:
+                continue
+            loaded.add(path)
+            offered |= libraries[path][2]
+            for need in libraries[path][0] + shims.get(path, []):
+                if need in paths:
+                    waiting.append(paths[need])
+                elif path == start:
+                    gone.append(need)
+        problems += [f"{start} needs {need}, which is not in the image" for need in gone]
+        missing = sorted(libraries[start][1] - offered)
+        if missing and not gone:
+            problems.append(f"{start} needs {', '.join(missing[:5])}, which nothing it loads has")
+    return problems
+
+
+def adapters(board: str) -> dict:
+    """TARGET_LD_SHIM_LIBS of a BoardConfig.mk, by image path."""
+    found = {}
+    for library_path, shim in re.findall(r"^TARGET_LD_SHIM_LIBS\s*[:+]?=\s*(\S+)\|(\S+)", board, re.M):
+        found.setdefault(library_path.replace("/vendor/", "VENDOR/").replace("/system/", "SYSTEM/"), []).append(shim)
+    return found
+
+
 def properties(text: str) -> dict:
     return dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
 
@@ -140,6 +215,16 @@ def check(path: Path, vendor: Path, release: str) -> list:
             name = f"VENDOR/{destination}"
             if name not in files or hashlib.sha256(target.read(name)).hexdigest() != sha:
                 problems.append(f"{name} is not the one in blobs/amber/files.txt")
+        libraries = {name: library(target.read(name)) for name in files
+                     if re.match(r"(SYSTEM|VENDOR)/lib/.*\.so$", name)}
+        ours = [f"VENDOR/{line.split(':')[2]}" for line in (REPO / "blobs/amber/files.txt").read_text().splitlines()
+                if line and not line.startswith("#") and ".so:" in line]
+        problems += library_problems([name for name in ours if name in libraries], libraries,
+                                     adapters((REPO / "sources/device/lenovo/amber/BoardConfig.mk").read_text()))
+        manifest = target.read("VENDOR/etc/vintf/manifest.xml").decode() if "VENDOR/etc/vintf/manifest.xml" in files else ""
+        for service in ("android.hardware.boot", "android.hardware.media.omx"):
+            if f"<name>{service}</name>" not in manifest:
+                problems.append(f"the vendor manifest has no {service}")
         found = {}
         for name in ("SYSTEM/build.prop", "ROOT/default.prop", "VENDOR/build.prop"):
             if name in files:
@@ -147,7 +232,8 @@ def check(path: Path, vendor: Path, release: str) -> list:
         for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-display-8-ks"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "amber"),
                            ("ro.hardware.egl", "adreno"), ("ro.hardware.gralloc", "msm8953"),
-                           ("ro.sf.lcd_density", "300"), ("ro.product.vendor.device", "amber")):
+                           ("ro.sf.lcd_density", "300"),
+                           ("ro.surface_flinger.primary_display_orientation", "ORIENTATION_270"), ("ro.product.vendor.device", "amber")):
             if found.get(name) != want:
                 problems.append(f"{name} is {found.get(name)!r}, not {want!r}")
     return problems

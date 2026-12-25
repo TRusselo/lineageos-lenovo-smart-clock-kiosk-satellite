@@ -4,8 +4,6 @@
     SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <!-- The panel is mounted sideways: Android turns the picture by 270
-         degrees, as Lenovo's system does, and never on its own. -->
+    <!-- No driver for the motion sensor yet, so nothing can turn the picture. -->
     <bool name="def_accelerometer_rotation">false</bool>
-    <integer name="def_user_rotation">3</integer>
 </resources>

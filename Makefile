@@ -27,5 +27,6 @@ test:
 	python3 tests/test_amber_amp.py
 	python3 tests/test_amber_stock.py
 	python3 tests/test_amber_image.py
+	python3 tests/test_amber_shim.py
 	mkdir -p out-test && $(CC) -Wall -Werror -Isources/device/lenovo/amber/audio -o out-test/amber_amp_test \
 	  tests/amber_amp_test.c sources/device/lenovo/amber/audio/amp.c && out-test/amber_amp_test
