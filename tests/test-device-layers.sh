@@ -85,6 +85,11 @@ done
 ! grep -rq -E '(device|vendor)/amazon|kiosk-satellite/(config/dot.mk|biscuit|donut|lidar|crown|cronos|checkers|athena)' \
     sources/device/lenovo/amber device/amber || fail "amber inherits an Echo's tree"
 
+# The image build stops at a folder in the root that has no SELinux label.
+for folder in $(sed -n 's/^BOARD_ROOT_EXTRA_FOLDERS := //p' sources/device/lenovo/amber/BoardConfig.mk); do
+  grep -q "^/$folder(/" sources/device/lenovo/amber/sepolicy/file_contexts || fail "amber's /$folder has no label"
+done
+
 # One Show's settings in neither shared layer.
 for part in ro.echo.hostname= asr_capture ro.vendor.amznaec.engine= ro.vendor.amznaec.enable= \
     media_vol_default noise_suppression privacy_hold; do
