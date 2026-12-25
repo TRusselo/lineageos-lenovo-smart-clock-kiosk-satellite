@@ -28,6 +28,7 @@ MUST_HAVE = (
     r"VENDOR/etc/fstab\.msm8x53$", r"VENDOR/etc/init/hw/init\.msm8x53\.rc$",
     r"VENDOR/etc/init/hw/init\.msm8x53\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",
     r"VENDOR/lib/libsparse_shim\.so$", r"VENDOR/etc/media_codecs\.xml$", r"VENDOR/usr/idc/himax-touchscreen\.idc$",
+    r"VENDOR/bin/amber_buttons$", r"VENDOR/etc/init/amber_buttons\.rc$",
     r"SYSTEM/bin/bootctl$", r"VENDOR/bin/hw/android\.hardware\.boot@1\.0-service$",
     r"VENDOR/lib/hw/gralloc\.msm8953\.so$", r"VENDOR/lib/hw/hwcomposer\.msm8953\.so$",
     r"VENDOR/lib/hw/lights\.msm8953\.so$", r"VENDOR/lib/hw/audio\.primary\.amber\.so$",

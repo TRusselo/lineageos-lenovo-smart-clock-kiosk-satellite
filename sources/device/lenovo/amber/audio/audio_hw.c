@@ -71,8 +71,9 @@ static const struct mixer_setting kMixerSettings[] = {
         {"MI2S_TX Channels", "Two", 0},
         {"DEC1 MUX", "DMIC1", 0},
         {"DEC2 MUX", "DMIC2", 0},
-        {"DEC1 Volume", NULL, 84}, /* 0 dB */
-        {"DEC2 Volume", NULL, 84},
+        /* +24 dB. At 0 dB (84) speech is far too quiet for a wake word. */
+        {"DEC1 Volume", NULL, 108},
+        {"DEC2 Volume", NULL, 108},
 };
 
 /* Returns false while the card or one of its controls is not there yet. */
