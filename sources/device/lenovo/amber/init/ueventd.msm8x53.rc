@@ -14,3 +14,4 @@
 /dev/video*               0660   system     camera
 /dev/media*               0660   system     camera
 /dev/v4l-subdev*          0660   system     camera
+/dev/jpeg*                0660   system     camera

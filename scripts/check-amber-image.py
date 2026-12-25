@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SIZES = {"boot": 33554432, "system": 536870912, "vendor": 134217728, "product": 524288000, "vbmeta": 65536}
+SIZES = {"boot": 33554432, "system": 536870912, "vendor": 134217728, "product": 321912832, "vbmeta": 65536}
 CMDLINE = ("androidboot.hardware=msm8x53", "firmware_class.path=/vendor/firmware",
            "androidboot.boot_devices=soc/7824900.sdhci")
 MUST_HAVE = (

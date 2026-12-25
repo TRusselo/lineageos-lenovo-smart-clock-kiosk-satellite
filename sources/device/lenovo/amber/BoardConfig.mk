@@ -44,13 +44,14 @@ BOARD_MKBOOTIMG_ARGS += --ramdisk $(DEVICE_PATH)/prebuilt/empty-ramdisk.gz
 
 # Partitions, two slots of each. The image writes boot, system, vendor, oem
 # and vbmeta of one slot. The kernel's device tree has Android mount oem as
-# /product, since system alone is too small.
+# /product, since system alone is too small. product is smaller than Lenovo's
+# oem, so it also fits a repartitioned display (scripts/repartition-amber.py).
 BOARD_BUILD_SYSTEM_ROOT_IMAGE := true
 BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
 BOARD_SYSTEMIMAGE_PARTITION_SIZE := 536870912
 BOARD_VENDORIMAGE_PARTITION_SIZE := 134217728
-BOARD_PRODUCTIMAGE_PARTITION_SIZE := 524288000
+BOARD_PRODUCTIMAGE_PARTITION_SIZE := 321912832
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 1129041920
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4

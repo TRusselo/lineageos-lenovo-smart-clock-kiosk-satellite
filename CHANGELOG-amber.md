@@ -7,6 +7,7 @@
 - The volume buttons.
 - The motion sensor, which turns the picture with the display, and the light and proximity sensors.
 - The camera.
+- An optional script that gives user storage and the system the space of Lenovo's system. The product partition is now 307 MB, so images fit both ways.
 
 ### Fixed
 - The first start waited forever for boot control: Lenovo's library wants `sparse_crc32`, which Android 11 only has under another name.
