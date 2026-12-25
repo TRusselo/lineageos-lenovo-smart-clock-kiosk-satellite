@@ -25,7 +25,8 @@ class SparseCrc32Test(unittest.TestCase):
         self.assertEqual(self.crc(0, b"123456789", 9), 0xCBF43926)
 
     def test_matches_zlib_in_one_go_and_in_parts(self):
-        data = random.Random(1).randbytes(16384)
+        numbers = random.Random(1)
+        data = bytes(numbers.getrandbits(8) for _ in range(16384))
         for size in (0, 1, 92, 512, 16384):
             self.assertEqual(self.crc(0, data, size), zlib.crc32(data[:size]))
         self.assertEqual(self.crc(self.crc(0, data, 92), data[92:], 420), zlib.crc32(data[:512]))
