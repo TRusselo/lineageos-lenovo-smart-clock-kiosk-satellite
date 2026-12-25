@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """The image checks find what would keep a Lenovo Smart Display from starting."""
 import importlib
+import os
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -78,6 +82,21 @@ class Size(unittest.TestCase):
         sparse = struct.pack("<IHHHHIIII", 0xED26FF3A, 1, 0, 28, 12, 4096, 1000, 3, 0)
         self.assertEqual(check.image_size(sparse, 500), 4096000)
         self.assertEqual(check.image_size(b"\0" * 64, 500), 500)
+
+
+class Script(unittest.TestCase):
+    def test_check_image_needs_no_update_zip(self):
+        root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / "tree"
+            files = tree / "out/target/product/amber/obj/PACKAGING/target_files_intermediates"
+            files.mkdir(parents=True)
+            with zipfile.ZipFile(files / "lineage_amber-target_files-1.zip", "w") as target:
+                target.writestr("SYSTEM/build.prop", "")
+            done = subprocess.run([root / "scripts/check-image.sh"], capture_output=True, text=True,
+                                  env={**os.environ, "DEVICE": "amber", "LINEAGE_TREE": str(tree),
+                                       "ECHO_WORKSPACE": tmp})
+        self.assertIn("missing IMAGES/boot.img", done.stdout, done.stderr)
 
 
 if __name__ == "__main__":

@@ -19,13 +19,13 @@ case "$DEVICE" in
 esac
 
 TARGET_FILES="${1:-$(ls "$OUT"/obj/PACKAGING/target_files_intermediates/lineage_"$DEVICE"-target_files-*.zip 2>/dev/null | head -n 1)}"
-OTA="${2:-$(ls -t "$OUT"/lineage-18.1-*-"$DEVICE".zip 2>/dev/null | head -n 1)}"
 [[ -f "$TARGET_FILES" ]] || { echo "ERROR: no target files zip for $DEVICE" >&2; exit 2; }
 # The Lenovo Smart Display 8 has partition images instead of an update zip.
 if [[ "$DEVICE" == amber ]]; then
   eval "$(sed -n '/^release_version()/,/^}/p' "$REPO_ROOT/scripts/build.sh")"
   exec python3 "$REPO_ROOT/scripts/check-amber-image.py" "$TARGET_FILES" "$TREE/vendor/lenovo/amber" "$(release_version)"
 fi
+OTA="${2:-$(ls -t "$OUT"/lineage-18.1-*-"$DEVICE".zip 2>/dev/null | head -n 1)}"
 [[ -f "$OTA" ]] || { echo "ERROR: no OTA zip for $DEVICE" >&2; exit 2; }
 
 # The release the build should be, as scripts/build.sh works it out.
