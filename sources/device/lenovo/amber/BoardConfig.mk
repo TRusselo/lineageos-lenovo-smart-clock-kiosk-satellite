@@ -105,6 +105,10 @@ TARGET_LD_SHIM_LIBS := /vendor/lib/librecovery_updater_msm.so|libsparse_shim.so
 # Lenovo's Bluetooth library logs with a call that has one more argument now.
 TARGET_LD_SHIM_LIBS += /vendor/lib/hw/android.hardware.bluetooth@1.0-impl-qti.so|libbase_shim.so
 
+# The video libraries are Lenovo's (blobs/amber/files.txt). This leaves out the
+# tree's own, which have the same names.
+USE_DEVICE_SPECIFIC_MEDIA := true
+
 # HIDL
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
 PRODUCT_ENFORCE_VINTF_MANIFEST_OVERRIDE := true

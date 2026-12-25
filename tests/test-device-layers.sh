@@ -86,6 +86,11 @@ done
     sources/device/lenovo/amber device/amber || fail "amber inherits an Echo's tree"
 
 # The image build stops at a folder in the root that has no SELinux label.
+# The tree builds video libraries under the names of Lenovo's, and Android stops at two rules for one file.
+if grep -q ':lib/libOmxCore.so:' blobs/amber/files.txt; then
+  grep -q '^USE_DEVICE_SPECIFIC_MEDIA := true' sources/device/lenovo/amber/BoardConfig.mk ||
+    fail "amber takes Lenovo's video libraries and builds Qualcomm's too"
+fi
 for folder in $(sed -n 's/^BOARD_ROOT_EXTRA_FOLDERS := //p' sources/device/lenovo/amber/BoardConfig.mk); do
   grep -q "^/$folder(/" sources/device/lenovo/amber/sepolicy/file_contexts || fail "amber's /$folder has no label"
 done
