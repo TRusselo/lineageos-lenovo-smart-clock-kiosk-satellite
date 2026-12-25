@@ -9,3 +9,11 @@ cc_library_shared {
     srcs: ["sparse_crc32.c"],
     cflags: ["-Wall", "-Wextra", "-Werror"],
 }
+
+cc_library_shared {
+    name: "libbase_shim",
+    vendor: true,
+    srcs: ["log_message.c"],
+    shared_libs: ["libbase"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

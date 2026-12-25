@@ -30,9 +30,8 @@ TARGET_FORCE_PREBUILT_KERNEL := true
 TARGET_PREBUILT_KERNEL := vendor/lenovo/amber/zImage-dtb
 
 # Boot image, at Lenovo's addresses. The bootloader has the kernel mount the
-# slot's system partition as the root. Lenovo's images still carry a ramdisk,
-# for recovery, so this one has an empty one: some bootloaders refuse an image
-# without any. Android must not be sent to recovery until it has a real one.
+# slot's system partition as the root, and only uses the ramdisk to start
+# recovery. That is TWRP (recovery/, scripts/make-amber-recovery.py).
 BOARD_KERNEL_BASE := 0x10000000
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200,n8 androidboot.hardware=msm8x53
@@ -40,7 +39,7 @@ BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/7824900.sdhci
 BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x01000000 --tags_offset 0x00000100
-BOARD_MKBOOTIMG_ARGS += --ramdisk $(DEVICE_PATH)/prebuilt/empty-ramdisk.gz
+BOARD_MKBOOTIMG_ARGS += --ramdisk vendor/lenovo/amber/recovery-ramdisk.gz
 
 # Partitions, two slots of each. The image writes boot, system, vendor, oem
 # and vbmeta of one slot. The kernel's device tree has Android mount oem as
@@ -102,6 +101,9 @@ BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
 # Lenovo's partition table code wants a function under a name Android 11 no
 # longer has (shims/). Boot control, and with it the whole start, needs it.
 TARGET_LD_SHIM_LIBS := /vendor/lib/librecovery_updater_msm.so|libsparse_shim.so
+
+# Lenovo's Bluetooth library logs with a call that has one more argument now.
+TARGET_LD_SHIM_LIBS += /vendor/lib/hw/android.hardware.bluetooth@1.0-impl-qti.so|libbase_shim.so
 
 # HIDL
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml

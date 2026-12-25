@@ -7,7 +7,9 @@ It reads the target files the partition images come from: that the bootloader
 will start it, that every image fits its partition, and that it has the
 display's own parts and none of an Echo's.
 """
+import gzip
 import hashlib
+import importlib
 import re
 import struct
 import sys
@@ -15,6 +17,8 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
+recovery = importlib.import_module("make-amber-recovery")
 SIZES = {"boot": 33554432, "system": 536870912, "vendor": 134217728, "product": 321912832, "vbmeta": 65536}
 CMDLINE = ("androidboot.hardware=msm8x53", "firmware_class.path=/vendor/firmware",
            "androidboot.boot_devices=soc/7824900.sdhci")
@@ -37,6 +41,12 @@ MUST_HAVE = (
     r"VENDOR/lib/hw/android\.hardware\.camera\.provider@2\.4-impl\.so$", r"VENDOR/etc/init/amber_camera\.rc$",
     r"VENDOR/etc/camera/camera_config\.xml$", r"SYSTEM/etc/camera$",
     r"VENDOR/etc/permissions/android\.hardware\.camera\.front\.xml$",
+    # Bluetooth and video decoding
+    r"VENDOR/lib/libbase_shim\.so$", r"(SYSTEM|VENDOR)/lib/hw/audio\.a2dp\.default\.so$",
+    r"VENDOR/etc/a2dp_audio_policy_configuration\.xml$", r"VENDOR/etc/init/amber_bluetooth\.rc$",
+    r"VENDOR/etc/permissions/android\.hardware\.bluetooth\.xml$",
+    r"VENDOR/etc/permissions/android\.hardware\.bluetooth_le\.xml$",
+    r"VENDOR/etc/seccomp_policy/mediacodec\.policy$",
     r"SYSTEM/bin/bootctl$", r"VENDOR/bin/hw/android\.hardware\.boot@1\.0-service$",
     r"VENDOR/lib/hw/gralloc\.msm8953\.so$", r"VENDOR/lib/hw/hwcomposer\.msm8953\.so$",
     r"VENDOR/lib/hw/lights\.msm8953\.so$", r"VENDOR/lib/hw/audio\.primary\.amber\.so$",
@@ -73,6 +83,25 @@ def boot_problems(image: bytes, kernel: bytes) -> list:
     return problems
 
 
+def recovery_problems(ramdisk: bytes) -> list:
+    """What is wrong with the recovery, which Android's factory reset restarts into."""
+    try:
+        files = recovery.read_cpio(gzip.decompress(ramdisk))
+        found = properties(files["prop.default"][1].decode())
+        library = files[recovery.LIBRARY][1]
+        files["sbin/recovery"]
+    except (OSError, EOFError, ValueError, KeyError):
+        return ["there is no recovery in the boot image"]
+    problems = []
+    if found.get("ro.product.device") != "amber":
+        problems.append(f"the recovery is for {found.get('ro.product.device')}")
+    if found.get("persist.twrp.rotation") != "270":
+        problems.append("the recovery's picture would be upside down")
+    if library[recovery.TOUCH_AT:recovery.TOUCH_AT + 14] != recovery.TOUCH_AMBER:
+        problems.append("the recovery's touch does not match its picture")
+    return problems
+
+
 def vbmeta_problems(image: bytes) -> list:
     """What the bootloader would not take from this vbmeta image."""
     if image[:4] != b"AVB0":
@@ -106,6 +135,26 @@ def vbmeta_problems(image: bytes) -> list:
     if not root:
         problems.append("vbmeta does not tell the kernel its root partition")
     return problems
+
+
+def match_problems(boot: bytes, vbmeta: bytes) -> list:
+    """Whether vbmeta was signed with this boot image. The bootloader starts no recovery from another one."""
+    auth_size = struct.unpack_from(">Q", vbmeta, 12)[0] if vbmeta[:4] == b"AVB0" else 0
+    at, size = struct.unpack_from(">QQ", vbmeta.ljust(256, b"\0"), 96)
+    at += 256 + auth_size
+    end = at + size
+    while at + 16 <= end:
+        tag, length = struct.unpack_from(">QQ", vbmeta, at)
+        body = vbmeta[at + 16:at + 16 + length]
+        if tag == 2:
+            covered, _, name_size, salt_size, digest_size = struct.unpack_from(">Q32sIII", body)
+            name, rest = body[116:116 + name_size], body[116 + name_size:]
+            if name == b"boot":
+                salt, digest = rest[:salt_size], rest[salt_size:salt_size + digest_size]
+                if hashlib.sha256(salt + boot[:covered]).digest() == digest:
+                    return []
+        at += 16 + length
+    return ["vbmeta was signed with another boot image"]
 
 
 def image_size(head: bytes, file_size: int) -> int:
@@ -214,9 +263,16 @@ def check(path: Path, vendor: Path, release: str) -> list:
             if size > limit:
                 problems.append(f"{name} is {size - limit} bytes too big for its partition")
         if "IMAGES/boot.img" in files:
-            problems += boot_problems(target.read("IMAGES/boot.img"), (vendor / "zImage-dtb").read_bytes())
+            image = target.read("IMAGES/boot.img")
+            problems += boot_problems(image, (vendor / "zImage-dtb").read_bytes())
+            if image[:8] == b"ANDROID!":
+                kernel, _, size = struct.unpack_from("<3I", image, 8)
+                start = 2048 + (kernel + 2047) // 2048 * 2048
+                problems += recovery_problems(image[start:start + size])
         if "IMAGES/vbmeta.img" in files:
             problems += vbmeta_problems(target.read("IMAGES/vbmeta.img"))
+            if "IMAGES/boot.img" in files:
+                problems += match_problems(target.read("IMAGES/boot.img"), target.read("IMAGES/vbmeta.img"))
         for line in (REPO / "blobs/amber/files.txt").read_text().splitlines():
             if not line or line.startswith("#"):
                 continue
@@ -231,8 +287,8 @@ def check(path: Path, vendor: Path, release: str) -> list:
         problems += library_problems([name for name in ours if name in libraries], libraries,
                                      adapters((REPO / "sources/device/lenovo/amber/BoardConfig.mk").read_text()))
         manifest = target.read("VENDOR/etc/vintf/manifest.xml").decode() if "VENDOR/etc/vintf/manifest.xml" in files else ""
-        for service in ("android.hardware.boot", "android.hardware.camera.provider", "android.hardware.media.omx",
-                        "android.hardware.sensors"):
+        for service in ("android.hardware.bluetooth", "android.hardware.boot", "android.hardware.camera.provider",
+                        "android.hardware.media.omx", "android.hardware.sensors"):
             if f"<name>{service}</name>" not in manifest:
                 problems.append(f"the vendor manifest has no {service}")
         found = {}
@@ -242,7 +298,7 @@ def check(path: Path, vendor: Path, release: str) -> list:
         for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-display-8-ks"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "amber"),
                            ("ro.hardware.egl", "adreno"), ("ro.hardware.gralloc", "msm8953"),
-                           ("ro.sf.lcd_density", "300"),
+                           ("ro.sf.lcd_density", "300"), ("qcom.bluetooth.soc", "naples_uart"),
                            ("ro.surface_flinger.primary_display_orientation", "ORIENTATION_270"), ("ro.product.vendor.device", "amber")):
             if found.get(name) != want:
                 problems.append(f"{name} is {found.get(name)!r}, not {want!r}")

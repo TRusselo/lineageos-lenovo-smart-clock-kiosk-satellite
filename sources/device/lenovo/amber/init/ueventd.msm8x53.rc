@@ -10,7 +10,14 @@
 # The sensors HAL reads its chips here.
 /dev/i2c-2                0660   system     system
 
-# The camera. Its service runs as camera, Android's side as cameraserver.
+# Bluetooth: its serial port and power switch
+/dev/ttyHS0               0660   bluetooth  bluetooth
+/dev/btpower              0660   bluetooth  bluetooth
+/dev/rfkill               0660   bluetooth  bluetooth
+
+# The camera. Its service runs as camera, Android's side as cameraserver. The
+# video decoder is among these too, and the codec service is in the camera
+# group.
 /dev/video*               0660   system     camera
 /dev/media*               0660   system     camera
 /dev/v4l-subdev*          0660   system     camera

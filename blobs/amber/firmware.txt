@@ -6,3 +6,8 @@ system_a 6eadea428d5222ba994d2c0667faca41e5de109b6418e956433deedf50ecb6ec
 vendor_a 909df06133d4edc579eb3d240e9818b7761e81d80e9266f93360ef6fdb029709
 app ac7565a41c97fba952b560d21946990b57275a10f2350e90d0e09fb6e00478fe
 amp e22612fc4f71bca9a884f4a2346a3700bcd80bd4d6b61bd478d1410a32d81389
+# R0rt1z2's TWRP 3.7.0_9-0 for the Echo Show 8, amonet/bin/twrp.img in
+# amonet-crown-v2.0.1.zip, which the recovery is made from
+# (scripts/make-amber-recovery.py). Its thread:
+# https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-8-1st-gen-2019-crown.4766687/
+twrp b6b1446436de27cf860ebc170d4e3dffe3068ab90396ec915a123589d0d6f7d8

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The image checks find what would keep a Lenovo Smart Display from starting."""
+import hashlib
 import importlib
 import os
 import struct
@@ -73,8 +74,66 @@ class Vbmeta(unittest.TestCase):
                 self.assertEqual(len(problems), 1, problems)
                 self.assertIn(word, problems[0])
 
+    def test_boot_must_be_the_image_it_was_signed_with(self):
+        """The bootloader starts no recovery from another one."""
+        image = boot()
+        name, salt = b"boot", b"salt"
+        body = struct.pack(">Q32sIIII60x", len(image), b"sha256", len(name), len(salt), 32, 0) + name + salt
+        body += hashlib.sha256(salt + image).digest()
+        body += b"\0" * (-len(body) % 8)
+        descriptor = struct.pack(">QQ", 2, len(body)) + body
+        head = struct.pack(">4sII", b"AVB0", 1, 0) + struct.pack(">QQ", 0, len(descriptor))
+        head += struct.pack(">I10Q", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, len(descriptor)) + struct.pack(">QI", 0, 1)
+        signed = head.ljust(256, b"\0") + descriptor
+        self.assertEqual(check.match_problems(image + b"\0" * 4096, signed), [])
+        self.assertEqual(len(check.match_problems(image[:-1] + b"X", signed)), 1)
+        self.assertEqual(len(check.match_problems(image, vbmeta(parts=("system",)))), 1)
+
     def test_refuses_other_files(self):
         self.assertEqual(len(check.vbmeta_problems(b"nope" * 100)), 1)
+
+
+class Recovery(unittest.TestCase):
+    """TWRP is in the boot image: Android's factory reset restarts into it."""
+    def pack(self, rotation=b"270", device=b"amber", touch=None):
+        maker = importlib.import_module("make-amber-recovery")
+        library = b"\0" * maker.TOUCH_AT + (touch or maker.TOUCH_AMBER)
+        return maker.pack({"prop.default": (0o100644, b"ro.twrp.version=3\nro.product.device=" + device
+                                            + b"\npersist.twrp.rotation=" + rotation + b"\n"),
+                           "sbin/recovery": (0o100755, b"\x7fELF"), "sbin/libminuitwrp.so": (0o100755, library)})
+
+    def test_accepts_the_right_one(self):
+        self.assertEqual(check.recovery_problems(self.pack()), [])
+
+    def test_names_each_problem(self):
+        for ramdisk, word in ((b"", "no recovery"), (b"\x1f\x8bnope", "no recovery"), (self.pack(rotation=b"90"), "upside down"),
+                              (self.pack(device=b"crown"), "crown"), (self.pack(touch=b"\1" * 14), "touch")):
+            with self.subTest(word):
+                problems = check.recovery_problems(ramdisk)
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(word, problems[0])
+
+
+class Adapters(unittest.TestCase):
+    def test_reads_several(self):
+        board = "TARGET_LD_SHIM_LIBS := /vendor/lib/a.so|x.so\nTARGET_LD_SHIM_LIBS += /vendor/lib/hw/b@1.0-impl.so|y.so\n"
+        self.assertEqual(check.adapters(board), {"VENDOR/lib/a.so": ["x.so"], "VENDOR/lib/hw/b@1.0-impl.so": ["y.so"]})
+
+
+class Codecs(unittest.TestCase):
+    """Android gives up on every codec when the service dies on one the list names."""
+    ROOT = Path(__file__).resolve().parent.parent
+
+    def test_the_list_has_the_hardware_decoders(self):
+        import xml.etree.ElementTree as tree
+        codecs = tree.parse(self.ROOT / "sources/device/lenovo/amber/configs/media/media_codecs.xml").getroot()
+        names = {codec.get("name").rsplit(".", 1)[-1] for codec in codecs.iter("MediaCodec")}
+        self.assertEqual(names, {"avc", "hevc", "vp8", "vp9", "mpeg2", "mpeg4", "h263"})
+
+    def test_the_decoder_may_use_the_calls_it_needs(self):
+        policy = (self.ROOT / "sources/device/lenovo/amber/configs/media/mediacodec.policy").read_text()
+        for call in ("eventfd2", "pselect6"):
+            self.assertRegex(policy, rf"(?m)^{call}: 1$")
 
 
 class Libraries(unittest.TestCase):

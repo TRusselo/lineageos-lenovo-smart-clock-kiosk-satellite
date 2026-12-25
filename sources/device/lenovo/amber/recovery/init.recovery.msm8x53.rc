@@ -1,0 +1,17 @@
+on init
+    setprop sys.usb.controller 7000000.dwc3
+    setprop sys.usb.configfs 1
+
+on fs
+    wait /dev/block/platform/soc/7824900.sdhci/by-name/userdata
+    symlink /dev/block/platform/soc/7824900.sdhci /dev/block/bootdevice
+    symlink /dev/block/platform/soc/7824900.sdhci/by-name /dev/block/by-name
+
+    # This TWRP does not know slots. It gets the partitions of the one that
+    # started it (etc/recovery.fstab).
+    mkdir /dev/block/slot
+    symlink /dev/block/by-name/boot${ro.boot.slot_suffix} /dev/block/slot/boot
+    symlink /dev/block/by-name/system${ro.boot.slot_suffix} /dev/block/slot/system
+    symlink /dev/block/by-name/vendor${ro.boot.slot_suffix} /dev/block/slot/vendor
+    symlink /dev/block/by-name/oem${ro.boot.slot_suffix} /dev/block/slot/product
+    symlink /dev/block/by-name/vbmeta${ro.boot.slot_suffix} /dev/block/slot/vbmeta

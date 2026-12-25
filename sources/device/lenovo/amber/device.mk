@@ -34,14 +34,28 @@ PRODUCT_PACKAGES += \
     android.hardware.audio@2.0-impl \
     android.hardware.audio.effect@2.0-impl \
     android.hardware.audio.service \
+    audio.a2dp.default \
     audio.primary.amber \
     audio.r_submix.default
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    frameworks/av/services/audiopolicy/config/a2dp_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/a2dp_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
+
+# Bluetooth: Lenovo's service (blobs/amber/files.txt), with an adapter for a
+# function Android 11 changed (shims/) and the two libraries that are empty now.
+PRODUCT_PACKAGES += \
+    libbase_shim \
+    libhidltransport \
+    libhwbinder
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/bluetooth/amber_bluetooth.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/amber_bluetooth.rc \
+    frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
+    frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
 
 # Boot control: init.msm8x53.rc marks the slot as good once Android is up.
 # The bootloader otherwise goes to the other slot after a few starts.
@@ -73,8 +87,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     amber_buttons
 
-# Codecs: Android's own, in software.
+# Codecs: the chip's video decoders through Lenovo's libraries
+# (blobs/amber/files.txt), and Android's own in software for the rest.
 PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/media/mediacodec.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediacodec.policy \
     $(LOCAL_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml
 
 # Camera: Lenovo's service and HAL (blobs/amber/files.txt), our settings.
@@ -168,5 +184,5 @@ DEVICE_PACKAGE_OVERLAYS += \
 PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += \
     $(LOCAL_PATH)/overlay
 
-# Lenovo's graphics driver and firmware (blobs/amber).
+# Lenovo's drivers and firmware (blobs/amber).
 $(call inherit-product, vendor/lenovo/amber/amber-vendor.mk)

@@ -1,7 +1,7 @@
 # What the Lenovo Smart Display 8 (amber)'s image takes from Lenovo's own
 # firmware, OIMK.211005.001: the graphics driver, the graphics and Wi-Fi
-# firmware, the library that tells the bootloader a slot starts and the camera's
-# service, driver and tuning.
+# firmware, the library that tells the bootloader a slot starts, the camera's
+# service, driver and tuning, the Bluetooth service and the video decoders.
 # partition:source:destination in vendor:sha256:size
 vendor_a:lib/egl/eglSubDriverAndroid.so:lib/egl/eglSubDriverAndroid.so:9cfdda8d44580a25bc629c3e25a3b316e5b879428bb494eb8f26ea18f60c15f5:104920
 vendor_a:lib/egl/libEGL_adreno.so:lib/egl/libEGL_adreno.so:b41ac47cd68351e4c96e63164a85b3e0fc0dcc95a4e675c37ffc1251ac1c3d7d:76496
@@ -147,3 +147,13 @@ vendor_a:lib/libqomx_jpegenc_pipe.so:lib/libqomx_jpegenc_pipe.so:7f19e5f812d7307
 vendor_a:lib/libremosaic_daemon.so:lib/libremosaic_daemon.so:33d0ead0ad427843617edd2625a016ea10a9311d5fa9fc65b83aea9a4a3635a5:16068
 vendor_a:lib/libts_detected_face_hal.so:lib/libts_detected_face_hal.so:d55138bedead0b7741f87a55e3480fb5e77a81c9f44f02e1156f30442a720a50:735744
 vendor_a:lib/libts_face_beautify_hal.so:lib/libts_face_beautify_hal.so:c93802cc7ee9558160501881a1cc95cb98ac216049783160a52cd0c2fa6395a8:144176
+vendor_a:bin/hw/android.hardware.bluetooth@1.0-service-qti:bin/hw/android.hardware.bluetooth@1.0-service-qti:bc45e12176776902c80b4ce5ad0d70fa8e069ed8069a6420fc49f8de862d4759:16184
+vendor_a:lib/hw/android.hardware.bluetooth@1.0-impl-qti.so:lib/hw/android.hardware.bluetooth@1.0-impl-qti.so:75d39a73059b31c04a5375f3f37c2ad13da27c24fbe33deaec4249c88bfeb897:163568
+vendor_a:lib/libbtnv.so:lib/libbtnv.so:a6a6876d698a29c804d17c12fcdbe5b96e2e95ac25f51d6e039dfdb27e464d63:13948
+vendor_a:lib/libdiag.so:lib/libdiag.so:33581ea90ff84e3c70fd369f3d3471158e328123bf37001dab1a16f17bdac217:108400
+vendor_a:lib/libOmxCore.so:lib/libOmxCore.so:a22811e5a1120091cce83e6af267735817b658de10beb0cfe2d7ecf840aaad93:32928
+vendor_a:lib/libOmxVdec.so:lib/libOmxVdec.so:5d55531a5b454cd610b9f4249597f947b818477a4a1f976989ad9d3a361ca5e6:264440
+vendor_a:lib/libc2dcolorconvert.so:lib/libc2dcolorconvert.so:59156280358613282ec50d2319c09eb066529459520262215b8c288d138700ac:24404
+vendor_a:lib/libhypv_intercept.so:lib/libhypv_intercept.so:2246fdc9de62ea0a9966cb79e466f7707f435aa5c0272aba8fd909f3ce758184:16076
+vendor_a:lib/libmm-omxcore.so:lib/libmm-omxcore.so:ebaf92cabf6d40f9a381e19b50caeae74afcdcedb21e7eedf72fea74cfd42e55:32848
+vendor_a:lib/libstagefrighthw.so:lib/libstagefrighthw.so:cddd16c3535ca4ed9a4c25d47ffcb5899a99d3cacea9eacad574a9728fbe07fe:16096

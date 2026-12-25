@@ -4,12 +4,10 @@
     SPDX-License-Identifier: Apache-2.0
 -->
 <!--
-    The display has Bluetooth, but this image has no driver for it yet. Its
-    camera cannot focus, and it has no compass or gyroscope. Android waits for hardware it is told is there.
+    The display's camera cannot focus, and it has no compass or gyroscope.
+    Android waits for hardware it is told is there.
 -->
 <permissions>
-    <unavailable-feature name="android.hardware.bluetooth" />
-    <unavailable-feature name="android.hardware.bluetooth_le" />
     <unavailable-feature name="android.hardware.camera.autofocus" />
     <unavailable-feature name="android.hardware.location.gps" />
     <unavailable-feature name="android.hardware.sensor.compass" />

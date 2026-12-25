@@ -17,8 +17,9 @@ It is a port of the [LineageOS Echo Kiosk Satellite Edition](https://github.com/
 | Volume buttons and microphone switch | A small service of its own for the buttons; the switch works in hardware |
 | Motion, light and proximity sensors | A sensor driver of its own |
 | Camera | Lenovo's camera service and driver |
-
-Missing: Bluetooth, hardware video decoding and recovery.
+| Bluetooth | Lenovo's Bluetooth service |
+| Video decoding | Lenovo's hardware decoders, up to 1080p |
+| Recovery | TWRP, made from the Echo Show 8's ([how to use it](docs/lenovo-smart-display-8-recovery.md)) |
 
 ## How it fits the display
 
@@ -30,7 +31,7 @@ The partition table can stay as it is. [Repartitioning](docs/lenovo-smart-displa
 
 ## Building
 
-`DEVICE=amber` works with the scripts in [docs/building.md](docs/building.md). `scripts/extract-amber-blobs.sh` downloads Lenovo's firmware and takes the files `blobs/amber/files.txt` lists. None of Lenovo's files are in this repository. `make check DEVICE=amber` checks the finished image.
+`DEVICE=amber` works with the scripts in [docs/building.md](docs/building.md). `scripts/extract-amber-blobs.sh` downloads Lenovo's firmware and takes the files `blobs/amber/files.txt` lists. It also makes the recovery from the TWRP `blobs/amber/firmware.txt` names. Neither Lenovo's files nor TWRP are in this repository. `make check DEVICE=amber` checks the finished image.
 
 On GitLab, the Echo Plus (2nd gen)'s pipeline starts this one, and both build in one source tree. An upstream `crown` release or `FORCE=1` makes a new build.
 
