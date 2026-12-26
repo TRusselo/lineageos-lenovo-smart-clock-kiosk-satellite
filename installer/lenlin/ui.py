@@ -348,6 +348,12 @@ class UI:
         self.stdout.flush()
         self._status_shown = True
 
+    def clear_status(self) -> None:
+        """Take the mode line away, to show it again under what is said next."""
+        if self._status_shown and self._live():
+            self.stdout.write("\r\x1b[K")
+            self._status_shown = False
+
     @contextlib.contextmanager
     def busy(self, text: str, interval: float = 3.0):
         """Show that slow work is running, on one line. Yields a Job: job.note() adds a detail

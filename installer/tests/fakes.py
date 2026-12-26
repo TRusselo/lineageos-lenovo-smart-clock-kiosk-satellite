@@ -75,6 +75,9 @@ class FakeUI:
     def section(self, title, lines):
         self.lines.append(f"[section] {title}: " + " | ".join(lines))
 
+    def clear_status(self):
+        pass
+
     def status(self, text):
         self.statuses.append(text)
 

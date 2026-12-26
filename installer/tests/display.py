@@ -428,6 +428,9 @@ class Person:
 
     keep = alert = ok = title = intro = status = say
 
+    def clear_status(self):
+        pass
+
     def redraw(self):
         pass
 

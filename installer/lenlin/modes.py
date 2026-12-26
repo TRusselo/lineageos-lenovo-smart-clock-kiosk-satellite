@@ -126,8 +126,10 @@ def wait_for_mode(targets, ctx, *, prompt: str) -> tuple:
     start, last, hinted, denied = ctx.clock(), None, False, None
 
     def tell(key, text, box=False):
+        nonlocal last
         if key not in said:
             said.add(key)
+            last = None     # the mode line comes back under this
             ui.redraw()
             (ui.physical if box else ui.say)(text)
             if not box:
@@ -153,6 +155,8 @@ def wait_for_mode(targets, ctx, *, prompt: str) -> tuple:
                              "and connect the display.")
             else:
                 if shown:
+                    if mode.value != last:
+                        ui.status(mode.value)
                     ui.keep("Found it. Let go of the buttons if you still hold them.")
                 return mode, serial
         elif not shown:
@@ -171,7 +175,9 @@ def wait_for_mode(targets, ctx, *, prompt: str) -> tuple:
             last = mode.value
         waited = ctx.clock() - start
         if mode == Mode.NONE and not hinted and waited >= HINT_AFTER:
+            ui.clear_status()
             ui.say(NOTHING_HINT + ("\n" + WINDOWS_HINT if sys.platform.startswith("win") else ""))
+            ui.status(mode.value)
             hinted = True
         if waited >= REMIND_AFTER:
             ui.redraw()
