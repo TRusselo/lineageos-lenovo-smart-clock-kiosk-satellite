@@ -29,7 +29,8 @@ eval "$(sed -n '/^release_version()/,/^}/p' scripts/build.sh)"
 release="$(REPO_ROOT=. DEVICE=amber release_version)"
 [[ "$release" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]] || { echo "ERROR: odd release: $release" >&2; exit 1; }
 
-make test
+# The wake word test builds with the source tree's jsoncpp: the image has none.
+LINEAGE_TREE="$ECHO_WORKSPACE/lineage-18.1" make test
 
 # The Echo Plus (2nd gen)'s pipeline builds in the same tree. One at a time,
 # and the tree goes back without this device: its files would otherwise be
