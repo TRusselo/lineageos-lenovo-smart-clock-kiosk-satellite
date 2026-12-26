@@ -1,6 +1,6 @@
 # Lenovo Smart Display 8 changelog
 
-## Unreleased
+## 2026.12.1 - 2026-12-26
 
 ### Added
 - The first LineageOS 18.1 image for the Lenovo Smart Display 8 (SD-8501F, amber). It starts on a display from slot B in about 30 seconds, with sound, touch and Wi-Fi.
