@@ -79,8 +79,8 @@ def repair(ctx) -> None:
 
 
 class ModelStep(Step):
-    """Only the bootloader can tell the models apart for sure: the 10" display runs this LineageOS too, has
-    the same partitions, and one was made with the 8" screen. So it is asked before anything is written."""
+    """Only the bootloader can tell the models apart for sure: other displays run this LineageOS too, with
+    the same partitions, and a 10" board was made with the 8" screen. So it is asked before anything is written."""
     name = "model"
     title = "Check the display's model"
 

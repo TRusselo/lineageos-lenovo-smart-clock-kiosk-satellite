@@ -1,4 +1,4 @@
-"""Only a Lenovo Smart Display 8 (SD-8501F, "amber") gets past here.
+"""Only a Lenovo Smart Display 8 (SD-8501F, "amber") gets past here, and a 10" one that runs our system.
 
 The 10" display has the same product name in fastboot. The two are told apart
 by a hardware ID there, and by the screen's size once a system runs.
