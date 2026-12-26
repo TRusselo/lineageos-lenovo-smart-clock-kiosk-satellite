@@ -59,6 +59,7 @@ It asks its questions first. For most of them, Enter is the right answer:
 | [More space](../lenovo-smart-display-8-repartition.md) | Leave the partitions as they are |
 | Wi-Fi name and password | Choose the network on the display later |
 | Fixed address | Automatic, from your router |
+| F-Droid, an app store with free and open apps | No app store |
 
 A box marked **On the display** is your turn. It says which buttons to hold. The screen stays dark in fastboot and EDL mode, which is normal. A logo means the display started as usual: unplug it and try again.
 
@@ -66,7 +67,7 @@ A box marked **On the display** is your turn. It says which buttons to hold. The
 
 ## A plain Android tablet
 
-`lenlin setup --no-kiosk` leaves Kiosk Satellite out and offers the F-Droid app store. There are no Google apps. New versions show up in **Settings > System > Updater**, from the first release after 2026.12.1.
+`lenlin setup --no-kiosk` leaves Kiosk Satellite out. There are no Google apps. New versions show up in **Settings > System > Updater**, from the first release after 2026.12.1.
 
 To bring Kiosk Satellite back later, run `lenlin setup --kiosk`. To go from a kiosk to a tablet, everything on the display has to be erased again.
 

@@ -77,9 +77,15 @@ def test_a_tablet(setup):
     assert "Kiosk Satellite's settings" not in " ".join(ctx.ui.titles)
 
 
-def test_no_app_store_without_a_yes(setup):
-    ctx = setup(Display("first"), argv=["--no-kiosk"])
+@pytest.mark.parametrize("args", [[], ["--no-kiosk"]])
+def test_the_app_store_is_offered_to_kiosks_and_tablets(setup, args):
+    ctx = setup(Display("first"), argv=args)
+    assert ctx.code == 0 and "F-Droid" in " ".join(ctx.ui.asked)
     assert not any(" install -r" in c for c in ctx.runner.log)
+    d = Display("first")
+    ctx = setup(d, {"F-Droid": "yes"}, argv=args, folder="two")
+    finished(ctx, d)
+    assert sum(" install -r" in c for c in ctx.runner.log) == 1 and d.kiosk == (not args)
 
 
 def test_lineage_can_be_kept(setup):

@@ -294,6 +294,13 @@ class TabletStep(Step):
         restart(ctx, "Restarting the display as a tablet")
         if getprop(ctx, "persist.echo.ks_install") != "0":
             raise Trouble("The display did not keep the tablet setting.", again=True)
-        if ctx.answer("fdroid"):
-            with ctx.ui.busy("Installing the F-Droid app store"):
-                adb(ctx, "install", "-r", fetch("fdroid", ctx), timeout=300)
+
+
+class AppStoreStep(Step):
+    name = "fdroid"
+    title = "Install the F-Droid app store"
+
+    def run(self, ctx) -> None:
+        ready(ctx)
+        with ctx.ui.busy("Installing F-Droid"):
+            adb(ctx, "install", "-r", fetch("fdroid", ctx), timeout=300)

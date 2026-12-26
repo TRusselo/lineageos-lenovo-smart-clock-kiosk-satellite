@@ -136,9 +136,8 @@ def ask_all(ctx, args) -> dict:
     if static:
         answers["address"] = {**vars(static), "dns": list(static.dns)}
     answers["zone"] = android.computer_zone()
-    if tablet:
-        ui.say("LineageOS comes without an app store. F-Droid is one with free and open apps, and no account.")
-        answers["fdroid"] = choose(ui, "Type yes to install F-Droid, or press Enter for none: ", "yes")
+    ui.say("LineageOS comes without an app store. F-Droid is one with free and open apps, and no account.")
+    answers["fdroid"] = choose(ui, "Type yes to install F-Droid, or press Enter for none: ", "yes")
     if args.wakeword:
         answers["wakeword"] = str(Path(args.wakeword).resolve())
     ctx.state["answers"] = answers
@@ -236,9 +235,12 @@ def steps(start: str, answers: dict) -> list:
         plan.append(android.TabletStep())
     plan.append(android.NetworkStep())
     if not answers.get("tablet"):
+        # Before any app: Android only makes Kiosk Satellite the owner of a display without accounts.
         plan.append(android.KioskStep())
         if answers.get("wakeword"):
             plan.append(wakeword.WakeWordStep())
+    if answers.get("fdroid"):
+        plan.append(android.AppStoreStep())
     plan.append(CheckStep())
     return plan
 
