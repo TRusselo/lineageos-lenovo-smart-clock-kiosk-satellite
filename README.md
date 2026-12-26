@@ -85,7 +85,7 @@ On a display without Kiosk Satellite (`adb shell setprop persist.echo.ks_install
 
 ## Building
 
-`DEVICE=amber` works with the scripts in [docs/building.md](docs/building.md). `scripts/extract-amber-blobs.sh` downloads Lenovo's firmware and takes the files `blobs/amber/files.txt` lists. It also makes the recovery from the TWRP `blobs/amber/firmware.txt` names. Neither Lenovo's files nor TWRP are in this repository. `make check DEVICE=amber` checks the finished image.
+`DEVICE=amber` works with the scripts in [docs/building.md](docs/building.md). `scripts/extract-amber-blobs.sh` downloads Lenovo's firmware and takes the files `blobs/amber/files.txt` lists. Widevine, for apps with protected video, comes from LineageOS's files of another device (`blobs/amber/widevine.txt`). It also makes the recovery from the TWRP `blobs/amber/firmware.txt` names. None of these files are in this repository. `make check DEVICE=amber` checks the finished image.
 
 On GitLab, the Echo Plus (2nd gen)'s pipeline starts this one, and both build in one source tree. An upstream `crown` release or `FORCE=1` makes a new build.
 

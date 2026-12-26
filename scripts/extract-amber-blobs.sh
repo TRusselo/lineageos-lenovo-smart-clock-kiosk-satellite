@@ -5,11 +5,13 @@
 #  - The graphics driver, firmware and boot control library blobs/amber/files.txt
 #    names, and the amplifier's settings, from Lenovo's own firmware
 #    (blobs/amber/firmware.txt). It is downloaded once, about 740 MB.
+#  - Widevine, which blobs/amber/widevine.txt names, from LineageOS's files of
+#    another device.
 #  - The kernel and its headers, the package blobs/amber/kernel.txt names
 #    (kernel/amber/README.md).
 #  - The recovery, made from the Echo Show 8's TWRP (scripts/make-amber-recovery.py).
 #
-# Every file is checked against its sha256. None of Lenovo's files are in this
+# Every file is checked against its sha256. None of these files are in this
 # repository.
 #
 # usage: scripts/extract-amber-blobs.sh
@@ -80,6 +82,22 @@ while IFS=: read -r partition source destination expected_sha expected_size; do
   install -D -m 0644 "$file" "$TMP/proprietary/$destination"
   copy_files+=("$destination")
 done <"$REPO_ROOT/blobs/amber/files.txt"
+
+# Widevine.
+url="$(awk '$1 == "url" {print $2}' "$REPO_ROOT/blobs/amber/widevine.txt")"
+while IFS=: read -r source destination expected_sha expected_size; do
+  [[ -z "$source" || "$source" == \#* || "$source" == url\ * ]] && continue
+  [[ "$destination" != /* && "$destination" != *".."* ]] || die "unsafe destination: $destination"
+  file="$DOWNLOADS/widevine-$(basename "$destination")"
+  if ! matches "$file" "$expected_sha"; then
+    curl -fsSL --retry 3 -o "$file.part" "$url/$source"
+    [[ "$(stat -c %s "$file.part")" == "$expected_size" ]] || die "wrong size: $source"
+    matches "$file.part" "$expected_sha" || die "sha256 mismatch: $source"
+    mv "$file.part" "$file"
+  fi
+  install -D -m 0644 "$file" "$TMP/proprietary/$destination"
+  copy_files+=("$destination")
+done <"$REPO_ROOT/blobs/amber/widevine.txt"
 
 # The amplifier's settings are a table inside Lenovo's hardware app.
 unpack oem_a "$SPARROW"

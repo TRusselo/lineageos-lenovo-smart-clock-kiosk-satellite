@@ -57,6 +57,13 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
 
+# Widevine (blobs/amber/widevine.txt), with the library it was built against.
+PRODUCT_PACKAGES += \
+    libprotobuf-cpp-lite-3.9.1
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/drm/amber_widevine.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/amber_widevine.rc
+
 # Boot control: init.msm8x53.rc marks the slot as good once Android is up.
 # The bootloader otherwise goes to the other slot after a few starts.
 PRODUCT_PACKAGES += \

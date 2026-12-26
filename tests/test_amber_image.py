@@ -60,6 +60,31 @@ class Touch(unittest.TestCase):
                 self.assertTrue(any(re.search(p, f"VENDOR/usr/idc/{name}.idc") for p in check.MUST_HAVE))
 
 
+class Widevine(unittest.TestCase):
+    root = Path(__file__).resolve().parent.parent
+
+    def test_its_files_are_pinned_and_checked_in_the_image(self):
+        listed = check.pinned()
+        for name in ("lib/libwvhidl.so", "bin/hw/android.hardware.drm@1.3-service.widevine"):
+            self.assertRegex(listed[name], "^[0-9a-f]{64}$")
+        self.assertIn("lib/libOmxCore.so", listed)          # Lenovo's own are still among them
+        self.assertNotIn("lib/liboemcrypto.so", listed)     # another chip's: the display uses the software level
+
+    def test_the_source_cannot_change(self):
+        text = (self.root / "blobs/amber/widevine.txt").read_text()
+        self.assertRegex(text, r"(?m)^url https://\S+/[0-9a-f]{40}/")
+
+    def test_android_can_start_and_find_it(self):
+        device = self.root / "sources/device/lenovo/amber"
+        rc = (device / "drm/amber_widevine.rc").read_text()
+        self.assertIn("service vendor.drm-widevine-hal-1-3 /vendor/bin/hw/android.hardware.drm@1.3-service.widevine", rc)
+        self.assertIn("mkdir /data/vendor/mediadrm 0770 media mediadrm", rc)
+        manifest = (device / "manifest.xml").read_text()
+        for name in ("ICryptoFactory", "IDrmFactory"):
+            self.assertIn(f"<fqname>@1.3::{name}/widevine</fqname>", manifest)
+        self.assertIn("libprotobuf-cpp-lite-3.9.1", (device / "device.mk").read_text())
+
+
 class Boot(unittest.TestCase):
     def test_accepts_the_right_one(self):
         self.assertEqual(check.boot_problems(boot(), b"K" * 5000), [])

@@ -49,6 +49,8 @@ MUST_HAVE = (
     r"VENDOR/etc/permissions/android\.hardware\.bluetooth\.xml$",
     r"VENDOR/etc/permissions/android\.hardware\.bluetooth_le\.xml$",
     r"VENDOR/etc/seccomp_policy/mediacodec\.policy$",
+    # Widevine
+    r"VENDOR/etc/init/amber_widevine\.rc$", r"VENDOR/lib/libprotobuf-cpp-lite-3\.9\.1\.so$",
     r"SYSTEM/bin/bootctl$", r"VENDOR/bin/hw/android\.hardware\.boot@1\.0-service$",
     r"VENDOR/lib/hw/gralloc\.msm8953\.so$", r"VENDOR/lib/hw/hwcomposer\.msm8953\.so$",
     r"VENDOR/lib/hw/lights\.msm8953\.so$", r"VENDOR/lib/hw/audio\.primary\.amber\.so$",
@@ -245,6 +247,17 @@ def properties(text: str) -> dict:
     return dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
 
 
+def pinned() -> dict:
+    """The sha256 of each file that is not built here, by its place in vendor."""
+    found = {}
+    for source in ("files.txt", "widevine.txt"):
+        for line in (REPO / "blobs/amber" / source).read_text().splitlines():
+            if line and not line.startswith(("#", "url ")):
+                *_, destination, sha, _ = line.split(":")
+                found[destination] = sha
+    return found
+
+
 def check(path: Path, vendor: Path, release: str) -> list:
     problems = []
     with zipfile.ZipFile(path) as target:
@@ -275,22 +288,18 @@ def check(path: Path, vendor: Path, release: str) -> list:
             problems += vbmeta_problems(target.read("IMAGES/vbmeta.img"))
             if "IMAGES/boot.img" in files:
                 problems += match_problems(target.read("IMAGES/boot.img"), target.read("IMAGES/vbmeta.img"))
-        for line in (REPO / "blobs/amber/files.txt").read_text().splitlines():
-            if not line or line.startswith("#"):
-                continue
-            _, _, destination, sha, _ = line.split(":")
+        for destination, sha in pinned().items():
             name = f"VENDOR/{destination}"
             if name not in files or hashlib.sha256(target.read(name)).hexdigest() != sha:
-                problems.append(f"{name} is not the one in blobs/amber/files.txt")
+                problems.append(f"{name} is not the one in blobs/amber")
         libraries = {name: library(target.read(name)) for name in files
                      if re.match(r"(SYSTEM|VENDOR)/lib/.*\.so$", name)}
-        ours = [f"VENDOR/{line.split(':')[2]}" for line in (REPO / "blobs/amber/files.txt").read_text().splitlines()
-                if line and not line.startswith("#") and ".so:" in line]
+        ours = [f"VENDOR/{destination}" for destination in pinned() if destination.endswith(".so")]
         problems += library_problems([name for name in ours if name in libraries], libraries,
                                      adapters((REPO / "sources/device/lenovo/amber/BoardConfig.mk").read_text()))
         manifest = target.read("VENDOR/etc/vintf/manifest.xml").decode() if "VENDOR/etc/vintf/manifest.xml" in files else ""
         for service in ("android.hardware.bluetooth", "android.hardware.boot", "android.hardware.camera.provider",
-                        "android.hardware.media.omx", "android.hardware.sensors"):
+                        "android.hardware.drm", "android.hardware.media.omx", "android.hardware.sensors"):
             if f"<name>{service}</name>" not in manifest:
                 problems.append(f"the vendor manifest has no {service}")
         found = {}
