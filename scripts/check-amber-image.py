@@ -295,7 +295,7 @@ def check(path: Path, vendor: Path, release: str) -> list:
         for name in ("SYSTEM/build.prop", "ROOT/default.prop", "VENDOR/build.prop"):
             if name in files:
                 found.update(properties(target.read(name).decode()))
-        for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-display-8-ks"),
+        for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-display-ks"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "amber"),
                            ("ro.hardware.egl", "adreno"), ("ro.hardware.gralloc", "msm8953"),
                            ("ro.sf.lcd_density", "300"), ("qcom.bluetooth.soc", "naples_uart"),
