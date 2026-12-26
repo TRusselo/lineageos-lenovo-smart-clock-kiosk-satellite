@@ -225,6 +225,8 @@ def steps(start: str, answers: dict) -> list:
     """The steps after the display is found and the questions are answered."""
     install, more = answers.get("install"), answers.get("repartition")
     plan: list = []
+    if more and not install:
+        plan.append(repartition.ModelStep())        # an installation checks it before its first write
     if install or more:
         plan.append(DownloadStep())
     if install:

@@ -9,6 +9,7 @@ import re
 import subprocess
 from dataclasses import dataclass
 
+from lenlin import ISSUES_URL
 from lenlin.engine import Stop
 from lenlin.ui import choose
 
@@ -51,11 +52,12 @@ def check_fastboot(ctx, serial) -> Fastboot:
         raise Stop(f"This is not a Lenovo Smart Display (it says {product}). Nothing was changed.")
     found = value(vboot, "at-perm-attr-hash")
     if found and found != HARDWARE_ID:
-        raise Stop(f"This is not the 8-inch display (SD-8501F). LineageOS does not run on the 10-inch one. For that, "
-                   f"see {OLD_PROJECT}. Nothing was changed.")
+        raise Stop(f"This is not the 8-inch display (SD-8501F). This tool does not work with the 10-inch one. " + (
+            "Its partitions were changed by an earlier step, so keep the tool's folder and ask for help: " + ISSUES_URL
+            if ctx.state.get("table_written") else f"For that, see {OLD_PROJECT}. Nothing was changed."))
     if not found and not ctx.answer("is_8_inch") and ctx.state.get("start") not in ("first", "lineage"):
         ctx.ui.say("This display does not say which model it is. Look at the label under it: the 8-inch one is SD-8501F. "
-                   "LineageOS does not run on the 10-inch one (SD-X701F).")
+                   "LineageOS does not run on the 10-inch one (SD-X701B).")
         if not choose(ctx.ui, "Type 8501 if the label says SD-8501F, or press Enter to stop: ", "8501"):
             raise Stop("Stopped. Nothing was changed.")
         ctx.state.setdefault("answers", {})["is_8_inch"] = True

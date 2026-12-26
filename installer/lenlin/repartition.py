@@ -9,10 +9,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from lenlin import table
-from lenlin.android import adb, ready, shell, wait_quiet
+from lenlin.android import adb, ready, shell, wait_quiet, wait_started
 from lenlin.edl import Edl
 from lenlin.engine import Step, Trouble, save
-from lenlin.identity import partition_size
+from lenlin.identity import check_fastboot, getvar, partition_size, value
 from lenlin.modes import EDL_PROMPT, FASTBOOT_PROMPT, POWER_CYCLE, Mode, detect, wait_for_mode
 
 DISK = "/dev/block/mmcblk0"
@@ -76,6 +76,33 @@ def repair(ctx) -> None:
     written(ctx)
     ctx.ui.say("Repaired.")
     wait_for_mode(Mode.FASTBOOT, ctx, prompt=FASTBOOT_PROMPT)
+
+
+class ModelStep(Step):
+    """Only the bootloader can tell the models apart for sure: the 10" display runs this LineageOS too, has
+    the same partitions, and one was made with the 8" screen. So it is asked before anything is written."""
+    name = "model"
+    title = "Check the display's model"
+
+    def done(self, ctx) -> bool:
+        return bool(ctx.state.get("table_written"))     # an older version began: go on with its repair
+
+    def run(self, ctx) -> None:
+        from lenlin.flash import enter_fastboot, fastboot
+        if not ctx.state.get("model_known"):
+            serial = enter_fastboot(ctx)
+            try:
+                check_fastboot(ctx, serial)
+                known = value(getvar(ctx, serial, "at-vboot-state"), "at-perm-attr-hash")
+            finally:
+                fastboot(ctx, serial, "reboot", timeout=60)
+            if not known:
+                raise Trouble("The display did not say which model it is. Nothing was changed.", again=True)
+            ctx.state["model_known"] = True
+        with ctx.ui.busy("Waiting for the display to start again"):
+            how = wait_started(ctx, 240)
+        if how != "started":
+            raise Trouble("The display did not start again.", device=True)
 
 
 class RepartitionStep(Step):

@@ -120,7 +120,7 @@ def test_a_second_run_never_replaces_the_first_copy(setup):
     d.bad_data = True
     first = copies(more_space(setup, d, {"Type fresh": "fresh"}))
     before = first[0].read_bytes()
-    d.data = "the owner's"          # what they have by now
+    d.data, d.bad_data = "the owner's", False       # what they have by now, and it runs
     ctx = more_space(setup, d)
     assert ctx.code == 0 and first[0].read_bytes() == before and len(copies(ctx)) == 2
 
