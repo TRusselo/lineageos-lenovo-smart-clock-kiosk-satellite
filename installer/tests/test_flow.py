@@ -344,4 +344,6 @@ def test_the_dark_screen_is_explained_before_the_first_part(setup):
 
 
 def test_the_time_zone_is_named(setup):
-    assert "America/Toronto" in setup(Display("first")).ui.text
+    text = setup(Display("first")).ui.text
+    assert "Setting the time zone to match this computer: America/Toronto." in text
+    assert "change it later in LineageOS's settings" in text

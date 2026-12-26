@@ -227,8 +227,8 @@ class NetworkStep(Step):
             shell(ctx, f"echo_service time sync {int(time.time())} {quote(zone)}", check=False)
             now_zone = getprop(ctx, "persist.sys.timezone")
             if now_zone:
-                ctx.ui.keep(f"The clock is set. Time zone: {now_zone}, taken from this computer. To change it, open "
-                            "Settings > System > Date & time on the display.")
+                ctx.ui.keep(f"Setting the time zone to match this computer: {now_zone}. You can change it later in "
+                            "LineageOS's settings.")
         ssid = ctx.answer("ssid")
         now, address = wifi(ctx)
         if not address or (ssid and now != ssid):
