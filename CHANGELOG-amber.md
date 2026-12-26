@@ -1,6 +1,6 @@
 # Lenovo Smart Display 8 changelog
 
-## Unreleased
+## 2026.12.3 - 2026-12-26
 
 ### Updated
 - Everything in upstream's [crown-2026.12.8](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/releases/tag/crown-2026.12.8) that applies to the Lenovo Smart Display.
