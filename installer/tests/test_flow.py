@@ -259,7 +259,7 @@ def test_more_space_on_a_display_that_runs(setup):
     """lenlin repartition, on the kitchen display's chip."""
     from lenlin import table
     d = Display("lineage", layout="userdata at the end", chip=7634944)
-    ctx = setup(d, {"Type repartition": "repartition"}, command="repartition")
+    ctx = setup(d, {"Type repartition": "repartition", "type erase": "erase"}, command="repartition")
     finished(ctx, d)
     assert table.is_done(*d.table) == "a" and d.kiosk and d.owner
     for question in ("Wi-Fi name", "Fixed address", "F-Droid"):        # all of it is erased too

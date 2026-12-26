@@ -5,11 +5,16 @@ import zlib
 DISK = 7405568
 
 
-def make(layout, disk=DISK, spare_flags=True) -> tuple:
+def make(layout, disk=DISK, spare_flags=True, swapped=False) -> tuple:
     """`disk` is the size the table was made for. Without `spare_flags` the second copy has none of the
     bootloader's flags, as on displays whose bootloader keeps them in the first copy only."""
+    names = [name for name, *_ in layout]
+    other = {"_a": "_b", "_b": "_a"}
     entries = b""
     for number, (name, first, last) in enumerate(layout, 1):
+        twin = name[:-2] + other.get(name[-2:], "")
+        if swapped and name[-2:] in other and twin in names:       # as after a change of the active slot
+            number = names.index(twin) + 1
         entries += (bytes([number]) * 16 + bytes([200, number]) * 8 + struct.pack("<QQQ", first, last, number << 48)
                     + name.encode("utf-16le").ljust(72, b"\0"))
     entries = entries.ljust(128 * 128, b"\0")

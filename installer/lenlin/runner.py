@@ -37,7 +37,14 @@ class RealRunner:
     def __init__(self, logger=None):
         self.logger = logger
 
-    def run(self, args, *, check=True, timeout=60, env=None, log_output=True, hide=()) -> Result:
+    def run(self, args, *, check=True, timeout=60, env=None, log_output=True, hide=(), save=None, feed=None) -> Result:
+        """save: a file for the output, which is not text then. feed: a file for the command to read."""
+        if save or feed:
+            with open(save or os.devnull, "wb") as out, open(feed or os.devnull, "rb") as into:
+                return self._run(args, check, timeout, env, log_output, hide, into, out if save else None)
+        return self._run(args, check, timeout, env, log_output, hide, subprocess.DEVNULL, None)
+
+    def _run(self, args, check, timeout, env, log_output, hide, into, save) -> Result:
         argv = [str(a) for a in args]
         shown = hidden(argv, hide)
         if self.logger:
@@ -46,10 +53,11 @@ class RealRunner:
         # first, and never a fastboot in the middle of a write.
         extra = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform.startswith("win")
                  else {"start_new_session": True})
-        p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                             env=env, **extra)
+        p = subprocess.Popen(argv, stdout=save or subprocess.PIPE, stderr=subprocess.PIPE if save else subprocess.STDOUT,
+                             stdin=into, env=env, **extra)
         try:
-            out, _ = p.communicate(timeout=timeout)
+            out, said = p.communicate(timeout=timeout)
+            out = said if save else out
         except BaseException as e:
             stop(p)
             if self.logger:

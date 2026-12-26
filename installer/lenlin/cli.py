@@ -140,6 +140,7 @@ def wifi(ctx, args) -> int:
 
 
 def repartition(ctx, args) -> int:
+    from lenlin import keep
     from lenlin.repartition import EXPLAIN
     if args.zip:
         ctx.state["zip"] = str(args.zip)
@@ -148,12 +149,18 @@ def repartition(ctx, args) -> int:
         done = []
         _started(ctx, "Give LineageOS more space")
         ctx.ui.say(EXPLAIN)
-        ctx.ui.alert("This erases everything on the display and installs LineageOS again.")
+        can_keep = keep.possible(ctx)
+        ctx.ui.alert("This installs LineageOS again. " + (
+            "Your apps and settings are copied to this computer first and put back at the end." if can_keep else
+            "It erases everything on the display."))
         if not choose(ctx.ui, "Type repartition to do it, or press Enter to stop: ", "repartition"):
             raise Stop("Stopped. Nothing was changed.")
         answers = {"repartition": True, "tablet": android.getprop(ctx, "persist.echo.ks_install") == "0"}
-        ctx.ui.say("Wi-Fi for the display. Press Enter to choose the network on the display's screen later.")
-        plan.ask_rest(ctx, answers)
+        answers["keep"] = can_keep and not choose(
+            ctx.ui, "Press Enter to keep your apps and settings, or type erase to start fresh: ", "erase")
+        if not answers["keep"]:
+            ctx.ui.say("Wi-Fi for the display. Press Enter to choose the network on the display's screen later.")
+            plan.ask_rest(ctx, answers)
         ctx.state["answers"] = answers
         ctx.state["slot"] = android.getprop(ctx, "ro.boot.slot_suffix").lstrip("_")
         save(ctx, ["tools", "find"])

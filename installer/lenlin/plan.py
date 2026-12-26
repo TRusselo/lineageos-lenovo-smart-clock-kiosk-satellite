@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from lenlin import android, backup, doc, release, repartition, staticip, wakeword
+from lenlin import android, backup, doc, keep, release, repartition, staticip, wakeword
 from lenlin.downloads import fetch, load_manifest, platform_entry, require_free_space
 from lenlin.edl import Edl
 from lenlin.engine import Step, Stop, Trouble
@@ -234,11 +234,15 @@ def steps(start: str, answers: dict) -> list:
         elif not answers.get("tablet"):
             plan.append(SaveSettingsStep())
         plan += [InstallStep(), FirstStartStep()]
+    elif answers.get("keep"):
+        plan.append(keep.KeepStep())
     elif more and not answers.get("tablet"):
         plan.append(SaveSettingsStep())
     if more:
         plan += [repartition.RepartitionStep(), InstallStep("reinstall", "Install LineageOS in the new space"),
                  FirstStartStep("restart", "Start LineageOS from the new space")]
+        if answers.get("keep"):
+            plan.append(keep.PutBackStep())
     if answers.get("tablet"):
         plan.append(android.TabletStep())
     plan.append(android.NetworkStep())

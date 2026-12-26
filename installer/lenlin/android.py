@@ -256,6 +256,8 @@ class KioskStep(Step):
 
     def run(self, ctx) -> None:
         ready(ctx)
+        if ctx.answer("keep") and kiosk(ctx)[1]:
+            return
         if getprop(ctx, "persist.echo.ks_install") == "0":
             shell(ctx, "setprop persist.echo.ks_install 1")
         for number in range(3):
@@ -286,6 +288,8 @@ class TabletStep(Step):
         if kiosk(ctx)[0]:
             raise Stop("Kiosk Satellite is already on this display, and Android only lets go of it when everything is "
                        "erased. Run: lenlin setup --no-kiosk --restart, and type reinstall when it asks.")
+        if ctx.answer("keep") and getprop(ctx, "persist.echo.ks_install") == "0":
+            return
         # Before Wi-Fi: the system installs Kiosk Satellite as soon as it is online, unless this is 0.
         # The restart ends the run that already waits, and turns on the Updater app.
         shell(ctx, "setprop persist.echo.ks_install 0")

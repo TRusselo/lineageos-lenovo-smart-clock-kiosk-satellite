@@ -24,7 +24,7 @@ from lenlin.runner import CommandFailed
 
 TRIES = 3
 # What a rerun needs. The Wi-Fi password is never here: it is asked again.
-SAVED = ("serial", "start", "slot", "answers", "release", "written", "installed", "starts", "table_skipped", "table_refused", "table_written", "unlocked", "address")
+SAVED = ("serial", "start", "slot", "answers", "release", "written", "installed", "starts", "table_skipped", "table_refused", "table_written", "kept", "putback", "unlocked", "address")
 
 
 @dataclass
@@ -39,6 +39,7 @@ class Paths:
         self.backup = self.root / "lenovo-system"
         self.settings = self.root / "kiosk-satellite-settings"
         self.table = self.root / "partition-table"
+        self.data = self.root / "your-data"
 
 
 @dataclass

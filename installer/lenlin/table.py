@@ -100,14 +100,32 @@ def _check(head: bytes, entries: bytes) -> None:
         raise Refused("the partition table is damaged")
 
 
-def _no_flags(entries: bytes) -> bytes:
-    """Without the bootloader's flags for the slots. Some displays keep them in the first copy only."""
-    return b"".join(entries[at:at + 54] + bytes(2) + entries[at + 56:at + 128] for at in range(0, len(entries), 128))
+def _no_ids(entries: bytes) -> bytes:
+    """Without the IDs, and the bootloader's flags for the slots. Some displays keep those in the first copy only."""
+    return b"".join(entries[at + 32:at + 54] + entries[at + 56:at + 128] for at in range(0, len(entries), 128))
+
+
+def _alike(one: bytes, other: bytes) -> bool:
+    """Whether two lists have the same partitions, whatever slot is active. The bootloader also swaps the
+    IDs of a partition's two slots when it changes the active one, and not always in both copies."""
+    def ids(entries: bytes) -> dict:
+        return {entries[at + 56:at + 128].decode("utf-16le", "replace").rstrip("\0"): entries[at:at + 32]
+                for at in range(0, len(entries), 128) if entries[at:at + 16] != bytes(16)}
+    first, second = ids(one), ids(other)
+    if len(one) != len(other) or any(one[at + 32:at + 48] != other[at + 32:at + 48] or one[at + 56:at + 128] !=
+                                     other[at + 56:at + 128] for at in range(0, len(one), 128)):
+        return False
+    for name, mine in first.items():
+        twin = name[:-2] + {"_a": "_b", "_b": "_a"}.get(name[-2:], "?")
+        swapped = twin in first and (second.get(name), second.get(twin)) == (first[twin], mine)
+        if second.get(name) != mine and not swapped:
+            return False
+    return _no_ids(one) == _no_ids(other)
 
 
 def same(one: bytes, other: bytes) -> bool:
-    """Whether two first copies have the same partitions, whatever slot is active."""
-    return len(one) == len(other) == TABLE and _no_flags(one[2 * SECTOR:]) == _no_flags(other[2 * SECTOR:])
+    """Whether two first copies have the same partitions."""
+    return len(one) == len(other) == TABLE and _alike(one[2 * SECTOR:], other[2 * SECTOR:])
 
 
 def spare_sector(main: bytes, disk: int) -> int:
@@ -136,7 +154,7 @@ def read_table(main: bytes, spare: bytes) -> list:
     _check(second, spare[:-SECTOR])
     # Each header names its own sector and the other's, then the disk.
     here, there = struct.unpack_from("<QQ", first, 24), struct.unpack_from("<QQ", second, 24)
-    if here != there[::-1] or first[40:72] != second[40:72] or _no_flags(entries) != _no_flags(spare[:-SECTOR]):
+    if here != there[::-1] or first[40:72] != second[40:72] or not _alike(entries, spare[:-SECTOR]):
         raise Refused("the two copies of the partition table differ")
     found = []
     for at in range(0, len(entries), 128):

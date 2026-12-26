@@ -28,6 +28,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "installer"))
+from lenlin import table  # noqa: E402,F401
 from lenlin.table import (  # noqa: E402,F401
     LAYOUTS, MB, SECTOR, SPARE, TABLE, Refused, is_done, new_table, read_table, spare_sector)
 

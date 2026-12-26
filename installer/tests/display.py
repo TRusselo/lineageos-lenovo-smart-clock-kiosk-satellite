@@ -8,6 +8,7 @@ import contextlib
 import errno
 import re
 import subprocess
+import tarfile
 from pathlib import Path
 
 from lenlin import backup, table
@@ -42,6 +43,9 @@ class Stuck(BaseException):
     """The run waits for something that never comes. Not an Exception, so nothing can swallow it."""
 
 
+MINE = ["./app", "./app/theirs.apk", "./data", "./data/settings.xml"]       # what a copy of user storage has
+
+
 class Display:
     def __init__(self, system="stock", *, slot="a", layout="userdata in the middle", chip=None, release="2026.12.1"):
         self.now = 1000.0
@@ -62,6 +66,10 @@ class Display:
         self.tail = make(table.LAYOUTS["userdata in the middle"].old, self.chip)[1]
         self.files: dict = {}
         self.props: dict = {}
+        self.data = "the owner's"           # what is in user storage: theirs, or "fresh", or "half" of it
+        self.stopped = False                # Android, with only its shell left
+        self.crypto = "unsupported"
+        self.bad_data = False               # LineageOS does not start with the old data
         self.wifi = None if system == "stock" else "HomeNet"
         self.networks = {"HomeNet": "hunter22"}
         self.kiosk = system != "stock"
@@ -133,13 +141,14 @@ class Display:
 
     def start(self, gap=3.0):
         """Power comes on without buttons."""
-        self.mode, self.next = Mode.NONE, []
+        self.mode, self.next, self.stopped = Mode.NONE, [], False
         contents = {self.parts[f"{p}_{self.active}"] for p in PARTS}
         if self.slots() is None:
             return
         if len(contents) != 1:
             self.next = [(self.now + gap + 5, Mode.FASTBOOT)]
-        elif contents == {"stock"} or self.active in self.never_starts:
+        elif contents == {"stock"} or self.active in self.never_starts or (
+                self.erased and (self.data == "half" or self.data != "fresh" and self.bad_data)):
             return
         else:
             self.next = [(self.now + gap + 40, Mode.ADB)]
@@ -207,13 +216,43 @@ class Display:
         assert args[0] == "shell", args
         return self.shell(" ".join(args[1:]))
 
+    def stream(self, args, save, feed, garbled):
+        self.adb([*args[:2], "shell", "id -u"])       # it has to be there
+        assert self.stopped and self.root and args[2:4] == ["shell", "-T"], args
+        if save:
+            assert self.data == "the owner's", f"copies {self.data} data"
+            with tarfile.open(save, "w") as t:
+                for name in MINE[:2] if garbled else MINE:
+                    t.addfile(tarfile.TarInfo(name))
+        else:
+            with tarfile.open(feed) as t:
+                assert t.getnames() == MINE
+            self.data = "the owner's"
+            if self.erased:
+                self.wifi, self.kiosk, self.owner, self.store, self.props = *self.saved[:4], dict(self.saved[4])
+        return ""
+
     def shell(self, c):
         lineage = self.running() not in ("stock", "first")
         if c.startswith("getprop "):
             return {"ro.product.device": "amber" if lineage else "msm8x53_som", "sys.boot_completed": "1",
                     "ro.echo.release": self.running() if lineage else "", "ro.boot.slot_suffix": f"_{self.active}",
-                    "ro.product.model": "Smart Display 8", "ro.build.fingerprint":
+                    "ro.product.model": "Smart Display 8", "ro.crypto.state": self.crypto, "ro.build.fingerprint":
                         "x" if lineage else "a/OIMK.211005.001/7795499:userdebug/k"}.get(c[8:], self.props.get(c[8:], ""))
+        if c in ("stop", "start"):
+            self.stopped = c == "stop"
+            return ""
+        if c.startswith("cd /data && find ."):
+            assert self.stopped, "Android still writes"
+            return str(len(MINE))
+        if c.startswith("du -sk /data"):
+            return "2048\t/data"
+        if "-delete" in c:
+            assert self.stopped, "Android still writes"
+            self.data, self.wifi, self.kiosk, self.owner = "half", None, False, False
+            return ""
+        if c.startswith("restorecon"):
+            return ""
         if c == "wm size":
             return "Physical size: 800x1280"
         if c == "id -u":
@@ -316,7 +355,8 @@ class Display:
             self.parts[name] = data.decode().split()[0]
             return "OKAY"
         if args == ["erase", "userdata"]:
-            self.erased, self.wifi, self.kiosk, self.owner = True, None, False, False
+            self.saved = getattr(self, "saved", None) or (self.wifi, self.kiosk, self.owner, self.store, dict(self.props))
+            self.erased, self.wifi, self.kiosk, self.owner, self.data = True, None, False, False, "fresh"
             self.files.clear()
             self.props.clear()
             self.__dict__.pop("online", None)
@@ -370,7 +410,7 @@ class Runner:
         self.display, self.fault, self.at, self.count = display, fault, at, 0
         self.log: list = []
 
-    def run(self, args, *, check=True, timeout=60, env=None, log_output=True, hide=()):
+    def run(self, args, *, check=True, timeout=60, env=None, log_output=True, hide=(), save=None, feed=None):
         args = [str(a) for a in args]
         self.log.append(" ".join(hidden(args, hide)))
         d, tool = self.display, Path(args[0]).name
@@ -383,7 +423,10 @@ class Runner:
                 done = self._strike(args)
                 garbled = done == "garbled"
         try:
-            out = d.adb(args[1:]) if tool == "adb" else d.fastboot(args[1:]) if tool == "fastboot" else d.helper(args[1:])
+            if save or feed:
+                out = d.stream(args[1:], save, feed, garbled)
+            else:
+                out = d.adb(args[1:]) if tool == "adb" else d.fastboot(args[1:]) if tool == "fastboot" else d.helper(args[1:])
         except CommandFailed as e:
             if check:
                 raise

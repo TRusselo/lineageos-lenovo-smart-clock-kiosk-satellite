@@ -78,6 +78,16 @@ class NewTable(unittest.TestCase):
             self.assertEqual(new_main[1024:], new_spare[:-512])
             self.assertEqual(parts.is_done(new_main, new_spare), "a")
 
+    def test_ids_of_the_slots_may_be_swapped_in_the_first_copy(self):
+        """The bootloader does that when it changes the active slot, and may leave the second copy as it was."""
+        for layout in parts.LAYOUTS.values():
+            main, _ = table(layout.old, swapped=True)
+            _, spare = table(layout.old, spare_flags=False)
+            new_main, new_spare = parts.new_table(main, spare, "b")
+            self.assertEqual(parts.is_done(new_main, new_spare), "b")
+            self.assertEqual(new_main[1024:], new_spare[:-512])
+            self.assertTrue(parts.table.same(main, table(layout.old)[0]))
+
     def test_other_differences_between_the_copies_are_refused(self):
         old = parts.LAYOUTS["userdata at the end"].old
         main, _ = table(old)
