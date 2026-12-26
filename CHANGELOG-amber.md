@@ -1,5 +1,10 @@
 # Lenovo Smart Display 8 changelog
 
+## Unreleased
+
+### Fixed
+- Touch is turned with the picture on displays with a FocalTech or Elan touchscreen too. Not tried on such a display yet.
+
 ## 2026.12.3 - 2026-12-26
 
 ### Updated

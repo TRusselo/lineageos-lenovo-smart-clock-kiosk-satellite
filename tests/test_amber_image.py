@@ -3,6 +3,7 @@
 import hashlib
 import importlib
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -46,6 +47,17 @@ def vbmeta(flags=1, minor=0, parts=("boot", "system", "vendor", "product"), root
     head += struct.pack(">I10Q", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, len(descriptors))
     head += struct.pack(">QI", 0, flags)
     return head.ljust(256, b"\0") + descriptors
+
+
+class Touch(unittest.TestCase):
+    def test_every_touchscreen_is_turned_with_the_panel(self):
+        device = Path(__file__).resolve().parent.parent / "sources/device/lenovo/amber"
+        rules = (device / "device.mk").read_text()
+        for name in ("himax-touchscreen", "goodix-ts", "fts_ts", "Elan_Touchscreen"):
+            with self.subTest(name):
+                self.assertIn("touch.orientation = ORIENTATION_270", (device / f"configs/idc/{name}.idc").read_text())
+                self.assertIn(f"/usr/idc/{name}.idc", rules)
+                self.assertTrue(any(re.search(p, f"VENDOR/usr/idc/{name}.idc") for p in check.MUST_HAVE))
 
 
 class Boot(unittest.TestCase):

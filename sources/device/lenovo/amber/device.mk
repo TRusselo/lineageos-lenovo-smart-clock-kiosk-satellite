@@ -79,10 +79,13 @@ PRODUCT_PACKAGES += \
     libtinyxml \
     memtrack.msm8953
 
-# The touchscreen is mounted sideways, as the panel is (system.prop).
+# The touchscreen is mounted sideways, as the panel is (system.prop). Android finds the file by the name
+# the kernel driver gives: Himax, Goodix, FocalTech or Elan.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/idc/himax-touchscreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/himax-touchscreen.idc \
-    $(LOCAL_PATH)/configs/idc/goodix-ts.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/goodix-ts.idc
+    $(LOCAL_PATH)/configs/idc/goodix-ts.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/goodix-ts.idc \
+    $(LOCAL_PATH)/configs/idc/fts_ts.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/fts_ts.idc \
+    $(LOCAL_PATH)/configs/idc/Elan_Touchscreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/Elan_Touchscreen.idc
 
 # The volume buttons, which no kernel driver reads (buttons/).
 PRODUCT_PACKAGES += \
