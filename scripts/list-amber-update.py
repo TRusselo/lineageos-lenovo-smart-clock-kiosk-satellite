@@ -4,7 +4,7 @@
 usage: scripts/list-amber-update.py <release zip> <owner/repository>
 
 It goes on GitHub next to the zip as updates.json, and the image asks for the
-newest one (lineage.updater.uri in device/amber/device.mk). The app shows a
+newest one (patches/amber/packages/apps/Updater). The app shows a
 release whose datetime is after its own build's.
 """
 import hashlib

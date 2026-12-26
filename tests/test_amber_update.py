@@ -219,8 +219,12 @@ class Published(unittest.TestCase):
             "size": size, "version": "18.1", "url": "https://github.com/o/r/releases/download/amber-2026.12.2/x-R-amber.zip"}])
         self.assertRegex(found["response"][0]["id"], r"^[0-9a-f]{64}$")
         device = (ROOT / "device/amber/device.mk").read_text()
-        self.assertIn("lineage.updater.uri=https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite"
-                      "/releases/latest/download/updates.json", device)
+        # In the app itself: Android refuses a property of more than 91 bytes, and this has 112.
+        patch = next((ROOT / "patches/amber/packages/apps/Updater").glob("0001*")).read_text()
+        self.assertRegex(patch, r'(?m)^\+ +<string name="updater_server_url" translatable="false">https://github.com/TRusselo'
+                                r'/lineageos-lenovo-smart-display-kiosk-satellite/releases/latest/download/updates.json<')
+        for name, value in re.findall(r"^\s+([a-z][\w.]+)=(\S+?) ?\\?$", device, re.M):
+            self.assertLessEqual(len(value), 91, name)
         self.assertIn("updates.json", (ROOT / "scripts/ci/publish-release.sh").read_text())
 
     def test_only_amber_gets_the_updater(self):

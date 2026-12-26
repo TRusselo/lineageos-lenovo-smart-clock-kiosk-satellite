@@ -15,9 +15,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 # LineageOS's own Updater, for a display without Kiosk Satellite
 # (common/init/ks-install.sh turns it on and off). It reads the list
-# scripts/list-amber-update.py makes for the newest release.
+# scripts/list-amber-update.py makes for the newest release. The address is
+# in the app (patches/amber/packages/apps/Updater): too long for a property.
 PRODUCT_PACKAGES += \
     KioskUpdater
-
-PRODUCT_PROPERTY_OVERRIDES += \
-    lineage.updater.uri=https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases/latest/download/updates.json
