@@ -255,6 +255,35 @@ def test_repartitioning_a_chip_bigger_than_its_table(setup):
     assert table.is_done(*d.table) == "a" and d.tail == tail and len(writes(ctx)) == 14
 
 
+def test_more_space_on_a_display_that_runs(setup):
+    """lenlin repartition, on the kitchen display's chip."""
+    from lenlin import table
+    d = Display("lineage", layout="userdata at the end", chip=7634944)
+    ctx = setup(d, {"Type repartition": "repartition"}, command="repartition")
+    finished(ctx, d)
+    assert table.is_done(*d.table) == "a" and d.kiosk and d.owner
+    for question in ("Wi-Fi name", "Fixed address", "F-Droid"):        # all of it is erased too
+        assert any(question in q for q in ctx.ui.asked), question
+
+
+@pytest.mark.parametrize("copy", [0, 1])
+def test_power_cut_while_the_table_is_written(setup, copy):
+    """Between the two copies the display still starts, with one new copy or a damaged one."""
+    from lenlin import table
+    answers = {"Type repartition": "repartition"}
+    big = {"layout": "userdata at the end", "chip": 7634944}
+    log = setup(Display("lineage", **big), answers, command="repartition", folder="count").runner.log
+    counted = [c for c in log if c.split()[1:2] not in (["devices"], ["kill-server"])]
+    at = [i for i, c in enumerate(counted, 1) if "of=/dev/block/mmcblk0" in c][copy]
+    d = Display("lineage", **big)
+    ctx = setup(d, answers, "power_cut", at, command="repartition", folder="cut")
+    if ctx.code:
+        d.plugged = True
+        ctx = setup(d, answers, command="repartition", folder="cut")
+    finished(ctx, d)
+    assert table.is_done(*d.table) == "a", ctx.ui.text
+
+
 def test_partitions_that_stay_are_not_ticked_off(setup):
     from lenlin import table
     from tests.gpt import make

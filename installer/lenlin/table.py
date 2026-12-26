@@ -105,9 +105,15 @@ def _no_flags(entries: bytes) -> bytes:
     return b"".join(entries[at:at + 54] + bytes(2) + entries[at + 56:at + 128] for at in range(0, len(entries), 128))
 
 
+def same(one: bytes, other: bytes) -> bool:
+    """Whether two first copies have the same partitions, whatever slot is active."""
+    return len(one) == len(other) == TABLE and _no_flags(one[2 * SECTOR:]) == _no_flags(other[2 * SECTOR:])
+
+
 def spare_sector(main: bytes, disk: int) -> int:
     """Where the second copy starts, on a disk of so many sectors. The first copy says it: some
-    displays have a bigger storage chip than their table was made for, with another table at its end."""
+    displays have a bigger storage chip than their table was made for. At its end is another table,
+    with other places for the partitions, which the bootloader looks after. It is left alone."""
     if len(main) != TABLE:
         raise Refused("the partition table was not read whole")
     head, entries = main[SECTOR:2 * SECTOR], main[2 * SECTOR:]

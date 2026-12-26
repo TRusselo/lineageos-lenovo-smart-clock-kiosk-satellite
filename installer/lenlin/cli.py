@@ -151,8 +151,10 @@ def repartition(ctx, args) -> int:
         ctx.ui.alert("This erases everything on the display and installs LineageOS again.")
         if not choose(ctx.ui, "Type repartition to do it, or press Enter to stop: ", "repartition"):
             raise Stop("Stopped. Nothing was changed.")
-        ctx.state["answers"] = {"repartition": True, "tablet": android.getprop(ctx, "persist.echo.ks_install") == "0",
-                                "zone": android.computer_zone()}
+        answers = {"repartition": True, "tablet": android.getprop(ctx, "persist.echo.ks_install") == "0"}
+        ctx.ui.say("Wi-Fi for the display. Press Enter to choose the network on the display's screen later.")
+        plan.ask_rest(ctx, answers)
+        ctx.state["answers"] = answers
         ctx.state["slot"] = android.getprop(ctx, "ro.boot.slot_suffix").lstrip("_")
         save(ctx, ["tools", "find"])
     elif not attempt(plan.ToolsStep(), ctx):

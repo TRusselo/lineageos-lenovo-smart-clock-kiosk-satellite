@@ -61,9 +61,9 @@ ANSWERS = {"Type install": "install", "Wi-Fi name": "HomeNet", "Password": "hunt
 @pytest.fixture
 def setup(tmp_path, online):
     """Run `lenlin setup` on a display. Returns the context and the exit code."""
-    def go(display, answers=None, fault=None, at=None, argv=(), folder="work"):
+    def go(display, answers=None, fault=None, at=None, argv=(), folder="work", command="setup"):
         ctx = context(display, tmp_path / folder, {**ANSWERS, **(answers or {})}, fault, at)
-        args = cli._parser().parse_args(["setup", *argv])
+        args = cli._parser().parse_args([command, *argv])
         ctx.code = cli.run(ctx, args)
         return ctx
     return go

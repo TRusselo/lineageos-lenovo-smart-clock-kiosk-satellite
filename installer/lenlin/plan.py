@@ -128,6 +128,16 @@ def ask_all(ctx, args) -> dict:
         ui.say("The display is already on Wi-Fi.")
     ui.say("Wi-Fi for the display." + (" Press Enter to keep its network." if online else
                                        " Press Enter to choose the network on the display's screen later."))
+    ask_rest(ctx, answers)
+    if args.wakeword:
+        answers["wakeword"] = str(Path(args.wakeword).resolve())
+    ctx.state["answers"] = answers
+    return answers
+
+
+def ask_rest(ctx, answers: dict) -> None:
+    """What an erased display needs again: its network, the time zone and an app store."""
+    ui = ctx.ui
     ssid = ui.ask("Wi-Fi name: ").strip()
     if ssid:
         answers["ssid"] = ssid
@@ -138,10 +148,6 @@ def ask_all(ctx, args) -> dict:
     answers["zone"] = android.computer_zone()
     ui.say("LineageOS comes without an app store. F-Droid is one with free and open apps, and no account.")
     answers["fdroid"] = choose(ui, "Type yes to install F-Droid, or press Enter for none: ", "yes")
-    if args.wakeword:
-        answers["wakeword"] = str(Path(args.wakeword).resolve())
-    ctx.state["answers"] = answers
-    return answers
 
 
 class DownloadStep(Step):

@@ -98,6 +98,8 @@ class RepartitionStep(Step):
         ready(ctx)
         slot = shell(ctx, "getprop ro.boot.slot_suffix").lstrip("_")
         try:
+            if begun:
+                self._undo(ctx)
             main, spare, sector = read(ctx)
             if table.is_done(main, spare):
                 if not begun:
@@ -134,6 +136,16 @@ class RepartitionStep(Step):
             back = wait_quiet(ctx, Mode.FASTBOOT, 60)
         if not back:
             repair(ctx)
+
+    def _undo(self, ctx) -> None:
+        """The last run ended between the two writes: the display still has its old first copy, and the
+        second one is new or damaged. Put the old second copy back, to begin again from there."""
+        f = files(ctx)
+        main = _sectors(ctx, 0, table.TABLE // table.SECTOR)
+        old = f["old-main"].read_bytes()
+        if table.same(main, old):
+            at = table.spare_sector(main, int(shell(ctx, "cat /sys/block/mmcblk0/size")))
+            put(ctx, f["old-spare"], at)
 
     def _look(self, ctx) -> str:
         """After a run that ended in the middle of the writing: "written" when the new table is there,

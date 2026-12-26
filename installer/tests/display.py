@@ -58,7 +58,8 @@ class Display:
         self.hash = "802e273eca8ccaaa69b1623f96cd7e11"
         self.table = list(make(table.LAYOUTS[layout].old, spare_flags=not chip))
         self.chip = chip or DISK            # some storage chips are bigger than the table says
-        self.tail = make([("old", 40, 99)], self.chip)[1]      # with a table of the chip's maker at their end
+        # Their end has a table for the whole chip, which the bootloader keeps its slot flags in.
+        self.tail = make(table.LAYOUTS["userdata in the middle"].old, self.chip)[1]
         self.files: dict = {}
         self.props: dict = {}
         self.wifi = None if system == "stock" else "HomeNet"
