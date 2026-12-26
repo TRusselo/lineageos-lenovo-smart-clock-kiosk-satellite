@@ -88,7 +88,7 @@ The commands below are typed in a terminal in the unzipped folder: `lenlin\lenli
 
 Updates need no computer. They show up in Home Assistant as the display's **Firmware** update.
 
-**The copy of your apps and settings** is in the folder `lenlin-files/your-data`. It has your passwords in it, so keep it private, and delete it once everything works. If the display does not start with the old data, it starts fresh and the tool says so. To be safe, export Kiosk Satellite's settings first too.
+**The copy of your apps and settings** is in the folder `lenlin-files/your-data`. It has your passwords in it, so keep it private, and delete it once everything works. If the display does not start with the old data, the tool offers a fresh start. To be safe, export Kiosk Satellite's settings first too.
 
 ## If something goes wrong
 

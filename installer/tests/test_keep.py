@@ -12,6 +12,10 @@ def more_space(setup, d, answers=None, **how):
     return setup(d, {**MORE, **(answers or {})}, command="repartition", **how)
 
 
+def copies(ctx):
+    return sorted(ctx.paths.data.glob("*.tar"))
+
+
 def test_everything_is_kept(setup):
     from lenlin import table
     d = Display("lineage", **BIG)
@@ -24,8 +28,7 @@ def test_everything_is_kept(setup):
     assert "Import your exported settings" not in ctx.ui.text
     clear = next(c for c in ctx.runner.log if "-delete" in c)
     assert ">/dev/null 2>&1" in clear         # it names every file, and the log may end up in a report
-    copy = ctx.paths.data / "data.tar"
-    assert copy.exists() and str(ctx.paths.data) in ctx.ui.text and "passwords" in ctx.ui.text
+    assert len(copies(ctx)) == 1 and str(ctx.paths.data) in ctx.ui.text and "passwords" in ctx.ui.text
 
 
 def test_a_fresh_start_is_still_possible(setup):
@@ -33,7 +36,7 @@ def test_a_fresh_start_is_still_possible(setup):
     ctx = more_space(setup, d, {"type erase": "erase"})
     finished(ctx, d)
     assert d.data == "fresh" and any("Wi-Fi name" in q for q in ctx.ui.asked)
-    assert not (ctx.paths.data / "data.tar").exists()
+    assert not copies(ctx)
 
 
 def test_a_tablet_keeps_its_data_and_stays_one(setup):
@@ -69,7 +72,7 @@ def test_a_damaged_copy_is_never_put_back(setup):
 
     def spoil(*a, **k):
         if d.erased and d.data == "fresh":
-            copy = d.copy.with_name("data.tar")
+            copy = next(d.copy.parent.glob("*.tar"))
             copy.write_bytes(copy.read_bytes()[:-1] + b"x")
         return start(*a, **k)
     from pathlib import Path
@@ -84,13 +87,15 @@ def test_a_damaged_copy_is_never_put_back(setup):
     assert d.data == "fresh" and "could not be put back" in ctx.ui.text
 
 
-def test_data_that_does_not_start_ends_in_a_fresh_start(setup):
+def test_data_that_does_not_start_is_erased_only_with_a_word(setup):
     d = Display("lineage", **BIG)
     d.bad_data = True
     ctx = more_space(setup, d)
+    assert ctx.code == 1 and erases(ctx) == 1 and d.data == "the owner's"
+    ctx = more_space(setup, d, {"Type fresh": "fresh"})
     finished(ctx, d)
     assert d.data == "fresh" and "could not be put back" in ctx.ui.text and d.kiosk and d.owner
-    assert (ctx.paths.data / "data.tar").exists()
+    assert copies(ctx)
 
 
 def test_a_newer_system_than_the_download_keeps_its_data(setup):
@@ -108,3 +113,80 @@ def test_a_refused_table_changes_nothing(setup):
                          for n, f, l in table.LAYOUTS["userdata in the middle"].old]))
     ctx = more_space(setup, d)
     assert ctx.code == 0 and not d.erased and writes(ctx) == [] and d.data == "the owner's" and not d.stopped
+
+
+def test_a_second_run_never_replaces_the_first_copy(setup):
+    d = Display("lineage", **BIG)
+    d.bad_data = True
+    first = copies(more_space(setup, d, {"Type fresh": "fresh"}))
+    before = first[0].read_bytes()
+    d.data = "the owner's"          # what they have by now
+    ctx = more_space(setup, d)
+    assert ctx.code == 0 and first[0].read_bytes() == before and len(copies(ctx)) == 2
+
+
+def struck(setup, d, seen, kind="cable_out", times=1):
+    """Something goes wrong at the commands that `seen` picks, so many times."""
+    from tests import display
+    left, run = [times], display.Runner.run
+
+    def go(self, args, **k):
+        if left[0] and seen([str(a) for a in args], k):
+            left[0] -= 1
+            d.plugged = False
+        return run(self, args, **k)
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(display.Runner, "run", go)
+        ctx = more_space(setup, d)
+    return ctx
+
+
+def erases(ctx):
+    return writes(ctx).count("erase userdata")
+
+
+def test_a_cable_that_moves_is_not_the_datas_fault(setup):
+    d = Display("lineage", **BIG)
+    ctx = struck(setup, d, lambda a, k: any("tar -x" in w for w in a), times=2)
+    if ctx.code:
+        d.plugged = True
+        ctx = more_space(setup, d)
+    finished(ctx, d)
+    assert d.data == "the owner's" and "could not be put back" not in ctx.ui.text
+
+
+def test_data_that_is_back_is_never_erased_again(setup):
+    d = Display("lineage", **BIG)
+    ctx = struck(setup, d, lambda a, k: d.erased and d.data == "the owner's" and not d.stopped and d.mode.name == "ADB"
+                 and "echo_service wifi status" in a)
+    finished(ctx, d)
+    assert erases(ctx) == 1 and d.data == "the owner's"
+
+
+class Away(BaseException):
+    """The computer sees no more of the display, and the tool is closed."""
+
+
+def test_a_run_that_ended_during_the_start_leaves_newer_data_alone(setup):
+    """The owner unplugs the display while it starts, uses it for a week, and runs the tool again."""
+    d = Display("lineage", **BIG)
+    start = d.start
+
+    def away(*a, **k):
+        start(*a, **k)
+        if d.erased and d.data == "the owner's":
+            raise Away
+    d.start = away
+    with pytest.raises(Away):
+        more_space(setup, d)
+    d.start = start
+    ctx = more_space(setup, d)
+    finished(ctx, d)
+    assert d.data == "the owner's" and not any("tar -x" in c for c in ctx.runner.log) and erases(ctx) == 0
+
+
+def test_the_way_back_is_tried_before_anything_is_erased(setup):
+    d = Display("lineage", **BIG)
+    d.changes_streams = True        # an adb that alters what it carries to the display
+    ctx = more_space(setup, d)
+    assert ctx.code == 1 and not d.erased and writes(ctx) == [] and "Nothing was erased" in ctx.ui.text

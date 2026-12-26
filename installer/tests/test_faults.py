@@ -48,8 +48,7 @@ def test_every_fault_at_every_command(setup, name, fault, part):
         what = [w for w, wrong in (("did not finish", ctx.code != 0), ("wrote what it must not", d.forbidden),
                                    ("wrong system", d.running() != "2026.12.1"),
                                    ("no more space", bool(answers) and not table.is_done(*d.table)),
-                                   ("lost their data", name == "more space" and d.data != "the owner's"
-                                    and "could not be put back" not in text),
+                                   ("lost their data", name == "more space" and d.data != "the owner's"),
                                    ("Traceback", "Traceback" in text)) if wrong]
         if what:
             bad.append((at, first, what, d.forbidden, text[-300:]))

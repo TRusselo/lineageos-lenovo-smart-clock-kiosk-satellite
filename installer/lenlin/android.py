@@ -230,6 +230,9 @@ class NetworkStep(Step):
                 ctx.ui.keep(f"Setting the time zone to match this computer: {now_zone}. You can change it later in "
                             "LineageOS's settings.")
         ssid = ctx.answer("ssid")
+        if ctx.answer("keep") and not ctx.state.get("fresh"):
+            with ctx.ui.busy("Waiting for Wi-Fi"):
+                _until(ctx, 60, lambda: wifi(ctx)[1])
         now, address = wifi(ctx)
         if not address or (ssid and now != ssid):
             if ssid:

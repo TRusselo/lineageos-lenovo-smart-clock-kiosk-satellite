@@ -24,7 +24,7 @@ from lenlin.runner import CommandFailed
 
 TRIES = 3
 # What a rerun needs. The Wi-Fi password is never here: it is asked again.
-SAVED = ("serial", "start", "slot", "answers", "release", "written", "installed", "starts", "table_skipped", "table_refused", "table_written", "kept", "putback", "fresh", "unlocked", "address")
+SAVED = ("serial", "start", "slot", "answers", "release", "written", "installed", "starts", "table_skipped", "table_refused", "table_written", "kept", "putback", "bad_starts", "fresh", "unlocked", "address")
 
 
 @dataclass

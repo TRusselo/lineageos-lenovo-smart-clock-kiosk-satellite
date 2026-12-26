@@ -11,6 +11,7 @@ import hashlib
 import os
 import re
 import tarfile
+import time
 from pathlib import Path
 
 from lenlin import android, downloads
@@ -18,6 +19,7 @@ from lenlin.engine import Step, Stop, Trouble, save
 from lenlin.flash import enter_fastboot, fastboot
 from lenlin.modes import Mode, detect
 from lenlin.release import version
+from lenlin.ui import choose
 
 LIST = "/data/local/tmp/lenlin-list"
 # Left out: a second view of /data/data, what Android makes again by itself, and what is not a file.
@@ -71,7 +73,7 @@ class KeepStep(Step):
         folder.mkdir(parents=True, exist_ok=True)
         os.chmod(folder, 0o700)
         downloads.require_free_space(folder, size + (1 << 30))
-        copy, part = folder / "data.tar", folder / "data.part"
+        part = folder / "data.part"
         ctx.ui.say("The display's screen goes dark while its data is copied. That is normal.")
         try:
             android.shell(ctx, "stop")
@@ -83,9 +85,22 @@ class KeepStep(Step):
             android.shell(ctx, "start", check=False)
         if not _whole(part, count):
             raise Trouble("The copy of your data is not whole. Nothing was erased.", again=True)
+        mine = _hash(part)
+        with ctx.ui.busy("Checking the copy, there and back"):
+            android.ready(ctx)
+            there = android.adb(ctx, "shell", "-T", "sha256sum", timeout=HOURS, feed=part).out.split()
+        if there[:1] != [mine]:
+            raise Trouble("The copy did not travel back to the display unchanged. Nothing was erased.", again=True)
+        copy = _free_name(folder)
         os.replace(part, copy)
-        ctx.state["kept"] = {"count": count, "sha256": _hash(copy)}
+        ctx.state["kept"] = {"file": copy.name, "sha256": mine}
         ctx.ui.keep("Your apps and settings are copied.")
+
+
+def _free_name(folder: Path) -> Path:
+    """An older copy is never replaced: it may be the only one of someone's data."""
+    name = time.strftime("data-%Y%m%d-%H%M%S")
+    return next(f for n in range(1000) if not (f := folder / f"{name}{f'-{n}' if n else ''}.tar").exists())
 
 
 class PutBackStep(Step):
@@ -95,41 +110,63 @@ class PutBackStep(Step):
     def skipped(self, ctx) -> bool:
         return bool(ctx.state.get("table_skipped"))       # nothing was erased
 
+    def done(self, ctx) -> bool:
+        return ctx.state.get("putback") == "back"
+
     def run(self, ctx) -> None:
-        copy, kept = ctx.paths.data / "data.tar", ctx.state.get("kept") or {}
-        if not ctx.state.get("putback"):
-            if not copy.exists() or _hash(copy) != kept.get("sha256"):
-                self._failed(ctx, "the copy on this computer is damaged or gone")
-                return
-        else:
-            # An earlier try ended in the middle: Android may not start with what is there.
-            self._erase(ctx)
-        if ctx.state.get("putback", 0) >= 2:
-            self._failed(ctx, "Android did not start with them", erased=True)
+        # "begun": what is on the display may be half of it. "whole": all of it, but not seen running yet.
+        if ctx.state.get("putback") != "whole":
+            self._write(ctx)
+        if ctx.state.get("putback") == "whole":
+            self._see_it_start(ctx)
+
+    def _write(self, ctx) -> None:
+        kept = ctx.state.get("kept") or {}
+        copy = ctx.paths.data / kept.get("file", "none")
+        good = copy.exists() and _hash(copy) == kept.get("sha256")
+        if ctx.state.get("putback") == "begun" and (not good or not self._starts(ctx)):
+            self._erase(ctx)        # Android may not start with half of it
+        if not good:
+            self._failed(ctx, "the copy on this computer is damaged or gone")
             return
         android.ready(ctx)
-        ctx.state["putback"] = ctx.state.get("putback", 0) + 1
-        save(ctx, ctx.state.get("done", []))
+        self._note(ctx, "begun")
         ctx.ui.say("The display's screen goes dark while its data is put back. That is normal.")
         android.shell(ctx, "stop")
         with ctx.ui.busy("Putting your apps and settings back"):
             android.shell(ctx, CLEAR, timeout=600)
             android.adb(ctx, "shell", "-T", "umask 0; cd /data && tar -x --numeric-owner", timeout=HOURS, feed=copy)
             android.shell(ctx, "restorecon -RDF /data; sync", check=False, timeout=600)
-            android.adb(ctx, "reboot", timeout=30)
-            for _ in range(30):         # it is still there for a moment
-                if not detect(ctx):
-                    break
-                ctx.sleep(1)
-        with ctx.ui.busy("Starting Android with them"):
-            how = android.wait_started(ctx, 300)
-        if how != "started":
-            raise Trouble("Android did not start with your apps and settings.", device=not detect(ctx), again=True)
-        android.ready(ctx)
-        with ctx.ui.busy("Waiting for Wi-Fi"):
-            android._until(ctx, 60, lambda: android.wifi(ctx)[1])
+        # From here on it is the owner's display again, also when this computer sees no more of it.
+        self._note(ctx, "whole")
+        android.adb(ctx, "reboot", check=False, timeout=30)
+        for _ in range(30):         # it is still there for a moment
+            if not detect(ctx):
+                break
+            ctx.sleep(1)
+
+    def _see_it_start(self, ctx) -> None:
+        if not self._starts(ctx):
+            ctx.state["bad_starts"] = ctx.state.get("bad_starts", 0) + 1
+            self._note(ctx, "whole")
+            # Never without a word: it may run well, with only the cable out.
+            if ctx.state["bad_starts"] < 3 or not choose(
+                    ctx.ui, "Type fresh to erase it and start fresh, or press Enter to try again: ", "fresh"):
+                raise Trouble("Android has not started with your apps and settings yet.", device=True)
+            self._erase(ctx)
+            self._failed(ctx, "Android did not start with them", erased=True)
+            return
+        self._note(ctx, "back")
         ctx.ui.keep(f"Your apps and settings are back. The copy in {ctx.paths.data} has your passwords in it: delete that "
                     "folder once everything works.")
+
+    def _starts(self, ctx) -> bool:
+        with ctx.ui.busy("Waiting for Android to start"):
+            return android.wait_started(ctx, 300) == "started"
+
+    def _note(self, ctx, what: str | None) -> None:
+        ctx.state["putback"] = what
+        save(ctx, ctx.state.get("done", []))
 
     def _erase(self, ctx) -> None:
         serial = enter_fastboot(ctx)
@@ -147,7 +184,7 @@ class PutBackStep(Step):
 
     def _failed(self, ctx, why: str, erased=False) -> None:
         """A fresh start, which is what the display has now."""
-        ctx.state["fresh"] = True
+        ctx.state["fresh"], ctx.state["putback"] = True, None
         ctx.state["answers"] = {**ctx.state["answers"], "zone": android.computer_zone()}
         ctx.ui.keep(f"**{FAILED}:** {why}. The display starts fresh instead."
                     + (f" The copy is still in {ctx.paths.data}." if erased else ""))

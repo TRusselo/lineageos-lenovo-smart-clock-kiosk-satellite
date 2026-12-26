@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import hashlib
 import re
 import subprocess
 import tarfile
@@ -218,12 +219,14 @@ class Display:
 
     def stream(self, args, save, feed, garbled):
         self.adb([*args[:2], "shell", "id -u"])       # it has to be there
-        assert self.stopped and self.root and args[2:4] == ["shell", "-T"], args
+        assert (self.stopped or args[4:] == ["sha256sum"]) and self.root and args[2:4] == ["shell", "-T"], args
         if save:
             assert self.data == "the owner's", f"copies {self.data} data"
             with tarfile.open(save, "w") as t:
                 for name in MINE[:2] if garbled else MINE:
                     t.addfile(tarfile.TarInfo(name))
+        elif args[4:] == ["sha256sum"]:
+            return hashlib.sha256(Path(feed).read_bytes() + b"\r" * getattr(self, "changes_streams", False)).hexdigest() + "  -"
         else:
             with tarfile.open(feed) as t:
                 assert t.getnames() == MINE
