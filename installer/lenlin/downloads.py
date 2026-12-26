@@ -57,8 +57,8 @@ def require_free_space(path: Path, needed: int = NEEDED_FREE_BYTES) -> None:
         p = p.parent
     free = shutil.disk_usage(p).free
     if free < needed:
-        raise DiskTooFull(f"Only {free / 1024 ** 3:.1f} GB free at {p}; "
-                          f"this needs {needed / 1024 ** 3:.0f} GB. Free some space and run again.")
+        raise DiskTooFull(f"This computer's disk is too full: {free / 1024 ** 3:.1f} GB is free at {p}, and this needs "
+                          f"{needed / 1024 ** 3:.0f} GB.")
 
 
 def _sha256(path: Path) -> str:

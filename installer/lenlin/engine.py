@@ -95,7 +95,8 @@ def explain(error: BaseException) -> Trouble:
         return Trouble("This computer could not reach the internet, or the website is down.",
                        "Check this computer's internet connection")
     if isinstance(error, DiskTooFull) or (isinstance(error, OSError) and error.errno in (errno.ENOSPC, errno.EDQUOT)):
-        return Trouble("This computer's disk is full.", "Free at least 6 GB on this computer")
+        return Trouble(str(error) if isinstance(error, DiskTooFull) else "This computer's disk is full.",
+                       "Free at least 6 GB on this computer")
     if isinstance(error, ToolBroken):
         return Trouble("This computer did not let Google's adb or fastboot run. Usually an antivirus blocks it.",
                        "Allow it in the antivirus, or delete the folder named cache next to this tool")

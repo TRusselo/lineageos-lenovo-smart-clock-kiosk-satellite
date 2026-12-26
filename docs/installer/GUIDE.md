@@ -14,7 +14,7 @@ It is for the 8-inch display only (**SD-8501F** on the label), and refuses the 1
 ## 1. What you need
 
 - A USB **data** cable. Many cables only charge.
-- A Windows 10 or 11 PC, a Mac with an M1 chip or newer, or a Linux PC, with about 5 GB free. Copying Lenovo's system takes 3 GB more.
+- A Windows 10 or 11 PC, a Mac with an M1 chip or newer, or a Linux PC, with 6 GB free. Copying Lenovo's system takes 3 GB more.
 - About 20 minutes, or 30 with the copy.
 
 The display's USB-C port is under the rubber cover on its back. The plug points straight down, so let that end of the display hang over the edge of a table.

@@ -36,6 +36,7 @@ def online(tmp_path, monkeypatch):
         return found
     for module in (android, edl, plan, unlock, uvrun):
         monkeypatch.setattr(module, "fetch", fetch)
+    monkeypatch.setattr(plan, "require_free_space", lambda path: None)     # not this computer's disk
     monkeypatch.setattr(edl, "check_libusb", lambda: None)
     # Pretend partitions are gigabytes of nothing. tests/test_backup.py uses the real sums.
     monkeypatch.setattr(backup, "_sha", lambda path: f"{path.stat().st_size:064x}")
