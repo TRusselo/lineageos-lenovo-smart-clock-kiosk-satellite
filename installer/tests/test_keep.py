@@ -31,6 +31,21 @@ def test_everything_is_kept(setup):
     assert len(copies(ctx)) == 1 and str(ctx.paths.data) in ctx.ui.text and "passwords" in ctx.ui.text
 
 
+def test_a_full_disk_does_not_count_as_a_half_written_display(setup, monkeypatch):
+    from lenlin import keep
+    d = Display("lineage", **BIG)
+
+    def full(*a):
+        raise OSError(28, "No space left on device")
+    with monkeypatch.context() as m:
+        m.setattr(keep, "_to_text", full)
+        ctx = more_space(setup, d)
+    assert ctx.code == 1 and ctx.state.get("putback") is None
+    ctx = more_space(setup, d)
+    finished(ctx, d)
+    assert d.data == "the owner's"
+
+
 def test_only_the_copy_stays_on_the_computer(setup):
     """The text it travels as holds the same passwords."""
     d = Display("lineage", **BIG)

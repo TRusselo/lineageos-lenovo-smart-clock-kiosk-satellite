@@ -158,12 +158,12 @@ class PutBackStep(Step):
         if not good:
             self._failed(ctx, "the copy on this computer is damaged or gone")
             return
-        android.ready(ctx)
-        self._note(ctx, "begun")
-        ctx.ui.say("The display's screen goes dark while its data is put back. That is normal.")
         text = ctx.paths.data / "data.text"
         try:
             _to_text(copy, text)
+            android.ready(ctx)
+            self._note(ctx, "begun")
+            ctx.ui.say("The display's screen goes dark while its data is put back. That is normal.")
             android.shell(ctx, "stop")
             with ctx.ui.busy("Putting your apps and settings back"):
                 android.shell(ctx, CLEAR, timeout=600)
