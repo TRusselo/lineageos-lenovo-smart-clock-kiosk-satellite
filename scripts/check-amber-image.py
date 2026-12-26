@@ -32,6 +32,7 @@ MUST_HAVE = (
     r"VENDOR/etc/fstab\.msm8x53$", r"VENDOR/etc/init/hw/init\.msm8x53\.rc$",
     r"VENDOR/etc/init/hw/init\.msm8x53\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",
     r"VENDOR/lib/libsparse_shim\.so$", r"VENDOR/etc/media_codecs\.xml$", r"VENDOR/usr/idc/himax-touchscreen\.idc$",
+    r"VENDOR/usr/idc/goodix-ts\.idc$",  # the 10" display's
     r"VENDOR/bin/amber_buttons$", r"VENDOR/etc/init/amber_buttons\.rc$",
     # Sensors and camera
     r"VENDOR/lib/hw/sensors\.amber\.so$", r"VENDOR/lib/hw/android\.hardware\.sensors@1\.0-impl\.so$",
