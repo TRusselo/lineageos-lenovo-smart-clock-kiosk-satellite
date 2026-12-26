@@ -81,8 +81,7 @@ PRODUCT_PACKAGES += \
 
 # The touchscreen is mounted sideways, as the panel is (system.prop).
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/idc/himax-touchscreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/himax-touchscreen.idc \
-    $(LOCAL_PATH)/configs/idc/goodix-ts.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/goodix-ts.idc
+    $(LOCAL_PATH)/configs/idc/himax-touchscreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/himax-touchscreen.idc
 
 # The volume buttons, which no kernel driver reads (buttons/).
 PRODUCT_PACKAGES += \

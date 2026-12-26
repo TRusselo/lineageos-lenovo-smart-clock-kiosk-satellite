@@ -37,10 +37,6 @@ on late-fs
     mount_all /vendor/etc/fstab.msm8x53 --late
 
 on post-fs-data
-    # No shell on the serial port. While it runs, Android shows a "Serial
-    # console enabled" notification at every boot.
-    stop console
-
     mkdir /data/vendor/wifi 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
