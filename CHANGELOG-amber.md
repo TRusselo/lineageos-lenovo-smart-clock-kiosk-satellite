@@ -1,6 +1,6 @@
 # Lenovo Smart Display 8 changelog
 
-## Unreleased
+## 2026.12.4 - 2026-12-26
 
 ### Fixed
 - Some displays have an Elan touchscreen instead of a Himax one, and their touch was turned by 90 degrees. It now lines up with the picture. Found and confirmed by [OlivierBlain](https://github.com/OlivierBlain). The same is done for FocalTech touchscreens, not tried on a display yet.
