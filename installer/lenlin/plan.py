@@ -111,6 +111,10 @@ def ask_all(ctx, args) -> dict:
     else:
         answers["install"] = True
     answers["tablet"] = tablet
+    if answers["install"] and not (start == "lineage" and not ctx.state.get("unreachable")):
+        ui.alert("Installing LineageOS erases everything on the display.")
+        if not choose(ui, "Type install to go on, or press Enter to stop: ", "install"):
+            raise Stop("Stopped. Nothing was changed.")
     if start == "stock" and not ctx.state.get("unreachable"):
         ui.say("The tool can copy Lenovo's system to this computer first. That copy is the only way back to it. It takes "
                "about 10 minutes and 3 GB, and one more round of holding buttons.")

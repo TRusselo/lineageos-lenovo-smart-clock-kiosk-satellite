@@ -172,7 +172,7 @@ def on_screen(ctx) -> None:
 
 
 def fix_address(ctx, static: StaticIp) -> None:
-    """Android keeps it in its list of networks. Wi-Fi is off while that changes, or Android writes over it."""
+    """Android keeps it in its list of networks."""
     ssid = wifi(ctx)[0]
 
     def store() -> str:
@@ -186,6 +186,7 @@ def fix_address(ctx, static: StaticIp) -> None:
         ctx.ui.keep("The display's list of networks is not as expected, so its address stays automatic. You can fix it in "
                     "your router instead.")
         return
+    # It stays off until after the restart: Android writes its own list back while Wi-Fi is on.
     shell(ctx, "svc wifi disable")
     try:
         with ctx.ui.busy("Saving the fixed address"):
@@ -195,9 +196,9 @@ def fix_address(ctx, static: StaticIp) -> None:
                 copy.write_bytes(staticip.with_fixed_address(store(), ssid, static).encode("utf-8"))
                 adb(ctx, "push", copy, "/data/local/tmp/lenlin-wifi", timeout=60)
             shell(ctx, f"cat /data/local/tmp/lenlin-wifi > {WIFI_STORE}; rm /data/local/tmp/lenlin-wifi; sync")
+        restart(ctx, "Restarting the display with its new address")
     finally:
         shell(ctx, "svc wifi enable", check=False)
-    restart(ctx, "Restarting the display with its new address")
     if not _until(ctx, 90, lambda: wifi(ctx)[1] == static.address):
         ctx.ui.keep(f"The display did not take the address {static.address}. Try another one with: lenlin wifi")
 
@@ -241,7 +242,7 @@ class NetworkStep(Step):
 
 def kiosk(ctx) -> tuple:
     """Kiosk Satellite's version, or "", and whether it is the device owner."""
-    m = re.search(r"^Kiosk Satellite: (\d\S*?)(, device owner)?$", shell(ctx, "echo_service status", check=False), re.M)
+    m = re.search(r"^Kiosk Satellite: (\d[^,\s]*)(, device owner)?", shell(ctx, "echo_service status", check=False), re.M)
     return (m.group(1), bool(m.group(2))) if m else ("", False)
 
 
@@ -253,8 +254,9 @@ class KioskStep(Step):
         ready(ctx)
         if getprop(ctx, "persist.echo.ks_install") == "0":
             shell(ctx, "setprop persist.echo.ks_install 1")
-            self._begin(ctx)
-        while True:
+        for number in range(3):
+            # The system's own installer. Asking again while it still runs changes nothing.
+            shell(ctx, "setprop ctl.start echo_ks_install")
             with ctx.ui.busy("The display downloads and sets up Kiosk Satellite") as job:
                 if _until(ctx, KIOSK_SECONDS, lambda: kiosk(ctx)[1]):
                     job.done("Kiosk Satellite is installed")
@@ -266,12 +268,9 @@ class KioskStep(Step):
                 return
             if not wifi(ctx)[1]:
                 raise Trouble("The display lost its Wi-Fi, so it could not download Kiosk Satellite.", again=True)
-            ctx.ui.say("It is not there yet. The display tries again.")
-            self._begin(ctx)
-
-    def _begin(self, ctx) -> None:
-        """The display's own installer, in the background, unless it still runs."""
-        shell(ctx, "pgrep -f echo-ks-install >/dev/null || (nohup echo-ks-install >/dev/null 2>&1 &)", check=False)
+            if number < 2:
+                ctx.ui.say("It is not there yet. The display tries again.")
+        raise Trouble("The display is on Wi-Fi, but could not download Kiosk Satellite from GitHub.", again=True)
 
 
 class TabletStep(Step):

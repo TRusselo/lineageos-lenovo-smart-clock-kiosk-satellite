@@ -21,6 +21,23 @@ PARTS = ("system", "vendor", "oem", "boot", "vbmeta")
 SECTORS_MAIN, SECTORS_SPARE = 34, 33
 
 
+STORE = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<WifiConfigStoreData>
+<NetworkList>
+<Network>
+<WifiConfiguration>
+<string name="SSID">&quot;HomeNet&quot;</string>
+</WifiConfiguration>
+<IpConfiguration>
+<string name="IpAssignment">DHCP</string>
+<string name="ProxySettings">NONE</string>
+</IpConfiguration>
+</Network>
+</NetworkList>
+</WifiConfigStoreData>
+"""
+
+
 class Stuck(BaseException):
     """The run waits for something that never comes. Not an Exception, so nothing can swallow it."""
 
@@ -47,6 +64,11 @@ class Display:
         self.kiosk = system != "stock"
         self.owner = self.kiosk
         self.accounts = False
+        self.installing = False             # the system's own installer of Kiosk Satellite runs
+        self.no_store = False               # and cannot get it
+        self.store = STORE
+        self.wifi_on = True
+        self.address = "192.0.2.7"
         self.erased = False
         self.mode, self.next = Mode.NONE, []
         self.plugged = True
@@ -68,10 +90,10 @@ class Display:
         while self.next and self.next[0][0] <= self.now:
             self._enter(self.next.pop(0)[1])
         if self.mode == Mode.ADB and self.running() not in ("stock", "first"):
-            if self.wifi and not self.kiosk and self.props.get("persist.echo.ks_install") != "0":
+            if self.wifi and self.installing:
                 self.online = getattr(self, "online", self.now)
                 if self.now - self.online > 60:
-                    self.kiosk, self.owner = True, not self.accounts
+                    self.kiosk, self.owner, self.installing = not self.no_store, not (self.accounts or self.no_store), False
 
     def clock(self):
         return self.now
@@ -81,6 +103,15 @@ class Display:
         self.root = False
         if mode == Mode.ADB:
             self.good[self.active] = True
+            self._service()
+            found = re.search(r'"LinkAddress">(.*?)<', self.store)
+            self.address = found[1] if found else "192.0.2.7"
+
+    def _service(self):
+        """init's echo_ks_install: one run for each start, and one more when asked for."""
+        self.__dict__.pop("online", None)
+        self.installing = (self.running() not in ("stock", "first") and not self.kiosk
+                           and self.props.get("persist.echo.ks_install") != "0")
 
     # what it does
 
@@ -155,6 +186,9 @@ class Display:
         if args[0] == "install":
             return "Success"
         if args[0] == "pull":
+            if args[1].endswith("WifiConfigStore.xml"):
+                Path(args[2]).write_bytes(self.store.encode())
+                return "1 file pulled"
             Path(args[2]).write_bytes(self.files[str(args[1])])
             return "1 file pulled"
         if args[0] == "push":
@@ -188,13 +222,13 @@ class Display:
         if c.startswith("ip -4 addr"):
             return "    inet 192.0.2.7/24 brd 192.0.2.255 scope global wlan0"
         if c == "echo_service wifi status":
-            return f"connected to {self.wifi}, 5745 MHz, -42 dBm, 192.0.2.7" if self.wifi else "on, not connected"
+            return f"connected to {self.wifi}, 5745 MHz, -42 dBm, {self.address}" if self.wifi and self.wifi_on else "on, not connected"
         if m := re.fullmatch(r"echo_service wifi connect '(.*?)'(?: '(.*)')?", c):
             if self.networks.get(m[1]) == m[2]:
                 self.wifi = m[1]
             return ""
         if c == "echo_service status":
-            return "Kiosk Satellite: " + (("2026.12.37" + (", device owner" if self.owner else "")) if self.kiosk
+            return "Kiosk Satellite: " + (("2026.12.37" + (", device owner" if self.owner else ", not the device owner")) if self.kiosk
                                           else "not installed")
         if c.startswith("bootctl"):
             return "rc=0"
@@ -208,10 +242,22 @@ class Display:
         if m := re.match(r"dd if=(\S+) of=/dev/block/mmcblk0 bs=512 seek=(\d+)", c):
             self.write(self.files[m[1]], int(m[2]))
             return ""
+        if c == "setprop ctl.start echo_ks_install":
+            self.starts = getattr(self, "starts", 0) + 1
+            if not self.installing:
+                self._service()
+            return ""
+        if m := re.fullmatch(r"svc wifi (enable|disable)", c):
+            self.wifi_on = m[1] == "enable"
+            return ""
+        if c.startswith("cat /data/local/tmp/lenlin-wifi > /data/misc/apexdata"):
+            assert not self.wifi_on, "Android would write over it"
+            self.store = self.files["/data/local/tmp/lenlin-wifi"].decode()
+            return ""
         if c == "pryond status":
             ok = "/data/pryon/lib/libpryon.so" in self.files
             return '{"event":"hello","available":%s,"missing":[]}' % ("true" if ok else "false")
-        if c.startswith(("echo_service time", "am start", "device_config", "chmod", "rm ", "mkdir", "pgrep", "svc", "cat ")):
+        if c.startswith(("echo_service time", "am start", "device_config", "chmod", "rm ", "mkdir")):
             return ""
         raise AssertionError(f"the pretend display does not know: {c}")
 

@@ -291,3 +291,27 @@ def test_no_internet_waits_for_the_person(setup, online):
     ctx = setup(d)
     finished(ctx, d)
     assert "internet" in ctx.ui.text
+
+
+@pytest.mark.parametrize("system, change, args", [
+    ("stock", {}, []), ("first", {}, []), ("first", {}, ["--no-kiosk"]), ("lineage", {"mode": Mode.RECOVERY}, []),
+    ("first", {"never_starts": {"a"}, "mode": Mode.FASTBOOT}, [])])
+def test_nothing_is_erased_without_a_typed_word(setup, system, change, args):
+    d = Display(system)
+    vars(d).update(change)
+    ctx = setup(d, {"Type install": ""}, argv=args)
+    assert ctx.code == 1 and not d.erased and writes(ctx) == [] and "Nothing was changed" in ctx.ui.text
+
+
+def test_a_kiosk_that_does_not_install_ends_in_words(setup):
+    d = Display("first")
+    d.no_store = True
+    ctx = setup(d)
+    assert ctx.code == 1 and d.starts >= 2 and "/issues/new" in ctx.ui.text
+
+
+def test_a_fixed_address(setup):
+    d = Display("first")
+    ctx = setup(d, {"Fixed address": "192.0.2.50", "Gateway": "192.0.2.1"})
+    finished(ctx, d)
+    assert d.address == "192.0.2.50" and "http://192.0.2.50:2324" in ctx.ui.text

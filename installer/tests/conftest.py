@@ -53,7 +53,7 @@ def context_tools():
     return Tools(adb=Path("adb"), fastboot=Path("fastboot"))
 
 
-ANSWERS = {"Wi-Fi name": "HomeNet", "Password": "hunter22"}
+ANSWERS = {"Type install": "install", "Wi-Fi name": "HomeNet", "Password": "hunter22"}
 
 
 @pytest.fixture
