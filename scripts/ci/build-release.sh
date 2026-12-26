@@ -62,10 +62,11 @@ tail -n 20 "$ECHO_WORKSPACE/ci-build-amber.log" | tee "$START/build-tail.log"
 DEVICE=amber scripts/check-image.sh
 
 out="$RELEASES/amber/$release"
-name="lineageos-lenovo-smart-display-kiosk-satellite-$release-amber-img.zip"
+name="lineageos-lenovo-smart-display-kiosk-satellite-$release-amber.zip"
 rm -rf "$out"
 mkdir -p "$out"
-cp "$(ls -t "$ECHO_WORKSPACE"/lineage-18.1/out/target/product/amber/lineage_amber-img-*.zip | head -n 1)" "$out/$name"
+scripts/pack-amber-update.py \
+  "$(ls -t "$ECHO_WORKSPACE"/lineage-18.1/out/target/product/amber/lineage_amber-img-*.zip | head -n 1)" "$release" "$out/$name"
 (cd "$out" && sha256sum "$name" >"$name.sha256")
 git bundle create -q "$out/repo.bundle" HEAD
 python3 scripts/ci/next-release.py notes >"$out/notes.md"

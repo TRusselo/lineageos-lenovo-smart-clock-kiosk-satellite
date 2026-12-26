@@ -34,7 +34,7 @@ The display must already run this system and be connected over USB. You need Pyt
 2. Repartition and install the image:
 
    ```bash
-   ./scripts/repartition-amber.py write lineageos-lenovo-smart-display-kiosk-satellite-RELEASE-amber-img.zip
+   ./scripts/repartition-amber.py write lineageos-lenovo-smart-display-kiosk-satellite-RELEASE-amber.zip
    ```
 
    It asks you to type `ERASE` first. Then it writes the table, restarts into fastboot, installs the image, erases user storage and starts the display.

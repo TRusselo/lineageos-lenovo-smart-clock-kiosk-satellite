@@ -19,9 +19,9 @@ KEY="${LIDAR_OTA_KEY:-$HOME/.config/lidar-ota/release-key.pem}"
 
 case "$(basename "$1")" in
   *biscuit*.zip|*donut*.zip|*lidar*.zip) PUBLIC="$REPO_ROOT/common/dot/ota/release-key.pem" ;;
-  *athena*.zip|*checkers*.zip|*cronos*.zip|*crown*.zip) PUBLIC="$REPO_ROOT/common/ota/release-key.pem" ;;
+  *-amber.zip|*athena*.zip|*checkers*.zip|*cronos*.zip|*crown*.zip) PUBLIC="$REPO_ROOT/common/ota/release-key.pem" ;;
   *)
-    echo "ERROR: name the zip with the device's codename (athena, biscuit, checkers, cronos, crown, donut or lidar)" >&2
+    echo "ERROR: name the zip with the device's codename (amber, athena, biscuit, checkers, cronos, crown, donut or lidar)" >&2
     exit 1
     ;;
 esac

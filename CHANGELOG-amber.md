@@ -10,6 +10,7 @@
 - Bluetooth, including sound to headphones and speakers.
 - Video decoding in hardware: H.264, HEVC, VP8, VP9, MPEG-2, MPEG-4 and H.263. 1080p plays smoothly.
 - TWRP as the recovery, on the screen with touch and over `adb`. A factory reset works through it ([docs/lenovo-smart-display-8-recovery.md](docs/lenovo-smart-display-8-recovery.md)).
+- System updates. The display finds new releases on GitHub, and you install them from Home Assistant or Kiosk Satellite. Your settings stay.
 - An optional script that gives user storage and the system the space of Lenovo's system. The product partition is now 307 MB, so images fit both ways.
 
 ### Fixed

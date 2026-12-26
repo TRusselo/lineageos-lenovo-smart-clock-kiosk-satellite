@@ -2,7 +2,7 @@
 
 LineageOS 18.1 (Android 11) with [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) for the Lenovo Smart Display 8 (SD-8501F, "amber").
 
-**Early days.** It runs on one display so far, and there is no public release yet. See the known gaps in [CHANGELOG-amber.md](CHANGELOG-amber.md).
+**Early days.** It runs on one display so far. See the known gaps in [CHANGELOG-amber.md](CHANGELOG-amber.md).
 
 It is a port of the [LineageOS Echo Kiosk Satellite Edition](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite) by jxlarrea, by way of the [Echo Plus (2nd gen) port](https://github.com/TRusselo/lineageos-echo-plus-2-kiosk-satellite). The Echo files are still here so upstream's releases merge.
 
@@ -19,6 +19,7 @@ It is a port of the [LineageOS Echo Kiosk Satellite Edition](https://github.com/
 | Camera | Lenovo's camera service and driver |
 | Bluetooth | Lenovo's Bluetooth service |
 | Video decoding | Lenovo's hardware decoders, up to 1080p |
+| System updates | From this project's GitHub releases, through TWRP ([how](#updates)) |
 | Recovery | TWRP, made from the Echo Show 8's ([how to use it](docs/lenovo-smart-display-8-recovery.md)) |
 
 ## How it fits the display
@@ -28,6 +29,51 @@ An image is `boot`, `system`, `vendor`, `product` and `vbmeta` for one of the tw
 `/data` is shared by both slots and has to be erased when going from Lenovo's system to this one or back.
 
 The partition table can stay as it is. [Repartitioning](docs/lenovo-smart-display-8-repartition.md) is optional and doubles user storage to about 2 GB, at the cost of Lenovo's system.
+
+## Installing
+
+**An installer that does all of this for you is on its way.** Until then this is for people who are at home with `fastboot`. It is for the 8" (SD-8501F) only, never the 10".
+
+The display's verified boot has to be unlocked first. The [Lenovo Smart Display project](https://github.com/TRusselo/lenovo-display-ha-kiosk) does that, so a display that already runs its firmware is ready. These steps have only been tried on one display, on slot B, with Lenovo's final 2021 bootloader.
+
+**This erases user storage.** Export Kiosk Satellite's settings first and copy the file to your computer.
+
+1. Download the zip from the [releases](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases), check it against its `.sha256` file and unpack it.
+2. Restart into fastboot with `adb reboot bootloader`. `fastboot getvar current-slot` says which slot starts the display. Use that letter for `X` below.
+3. Install the images. `product` goes in the partition called `oem`:
+
+   ```sh
+   fastboot flash vbmeta_X vbmeta.img
+   fastboot flash boot_X boot.img
+   fastboot flash vendor_X vendor.img
+   fastboot flash oem_X product.img
+   fastboot flash system_X system.img
+   ```
+
+   If one fails, do not restart. The display is still in fastboot: run that line again.
+4. Erase user storage and start:
+
+   ```sh
+   fastboot erase userdata
+   fastboot reboot
+   ```
+
+It starts in about half a minute. Join your Wi-Fi on the screen. The display then downloads Kiosk Satellite by itself.
+
+## Updates
+
+The display checks this project's [releases](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases) a minute after every start, and Kiosk Satellite asks it to check twice a day. A new release shows up as the display's **Firmware** update in Home Assistant, and in Kiosk Satellite's remote admin under **About > System**. Install it from either place.
+
+The display downloads the release, checks its checksum and signature, restarts into TWRP to install it and starts again. Kiosk Satellite and its settings stay.
+
+Releases are tagged `amber-` and the release, such as `amber-2026.12.1`. Each has one zip, its checksum and its signature. TWRP can also install the zip by hand:
+
+```sh
+adb reboot recovery
+adb push lineageos-lenovo-smart-display-kiosk-satellite-RELEASE-amber.zip /sdcard/update.zip
+adb shell twrp install /sdcard/update.zip
+adb reboot
+```
 
 ## Building
 

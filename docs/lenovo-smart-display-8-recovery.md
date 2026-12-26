@@ -28,6 +28,7 @@ The display does not show up as a USB drive.
 
 ## Good to know
 
+- System updates go through TWRP. One from a test server took about two and a half minutes, and Kiosk Satellite and its settings stayed.
 - A factory reset in Android restarts into TWRP, which erases user storage and starts Android again. Kiosk Satellite, its settings and all files are gone. Once the display is on Wi-Fi, it downloads Kiosk Satellite again by itself.
 - TWRP's own **Wipe > Format Data** erases user storage too. It has not been tried on this display yet.
 - The bootloader starts recovery only when `boot` matches `vbmeta`. Always install the two from the same image.

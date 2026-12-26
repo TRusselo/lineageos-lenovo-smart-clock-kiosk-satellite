@@ -1,10 +1,9 @@
-# Follows upstream's crown releases: merge, build amber and check. The Echo
-# Plus (2nd gen)'s pipeline starts it, or someone by hand, never a push or a
-# merge request.
+# Follows upstream's crown releases: merge, build amber, check, sign and
+# publish on GitHub, with no step by hand. The Echo Plus (2nd gen)'s pipeline
+# starts it, or someone by hand, never a push or a merge request.
 #
-# Start it with FORCE=1 to build changes made here without a new upstream
-# release. PUBLISH=1 also signs and publishes on GitHub: off until an image
-# has started on a display.
+# Start it with FORCE=1 to release changes made here without a new upstream
+# release. PUBLISH=0 stops after the checks.
 #
 # Runner tags: lidar-build has the source tree and build output at
 # /work/workspace. lidar-publish has the finished images at
@@ -19,7 +18,6 @@ variables:
   GIT_DEPTH: "0"
   ECHO_WORKSPACE: /work/workspace
   RELEASES: /work/workspace/releases
-  PUBLISH: "0"
 
 default:
   image:
@@ -55,6 +53,6 @@ publish:
   timeout: 2h
   environment: release
   rules:
-    - if: $PUBLISH == "1"
+    - if: $PUBLISH != "0"
   script:
     - scripts/ci/publish-release.sh

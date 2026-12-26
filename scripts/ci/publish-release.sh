@@ -10,9 +10,9 @@ cd "$(dirname "$0")/../.."
 GITHUB_REPO="${GITHUB_REPO:-TRusselo/lineageos-lenovo-smart-display-kiosk-satellite}"
 export GITHUB_REPO
 out="$RELEASES/amber/$RELEASE"
-name="lineageos-lenovo-smart-display-kiosk-satellite-$RELEASE-amber-img.zip"
+name="lineageos-lenovo-smart-display-kiosk-satellite-$RELEASE-amber.zip"
 (cd "$out" && sha256sum -c "$name.sha256")
-AMBER_OTA_KEY="${AMBER_OTA_KEY:-/keys/release-key.pem}" scripts/sign-release.sh "$out/$name"
+LIDAR_OTA_KEY="${LIDAR_OTA_KEY:-/keys/release-key.pem}" scripts/sign-release.sh "$out/$name"
 
 git fetch -q "$out/repo.bundle" HEAD
 commit="$(git rev-parse FETCH_HEAD)"
@@ -27,6 +27,6 @@ push "https://github.com/$GITHUB_REPO.git" x-access-token "$GITHUB_TOKEN"
 
 {
   cat "$out/notes.md"
-  printf '\n### Installing\n\nThis is a set of partition images for fastboot. See the [README](https://github.com/%s#readme) first.\n\nsha256: `%s`\n' \
+  printf '\n### Updating\n\nInstall it from the display'"'"'s **Firmware** entity in Home Assistant or from Kiosk Satellite'"'"'s remote admin. For a first install, see the [README](https://github.com/%s#readme).\n\nSHA-256: `%s`\n' \
     "$GITHUB_REPO" "$(cut -d' ' -f1 "$out/$name.sha256")"
 } | python3 scripts/ci/publish.py "$RELEASE" "$out/$name"
