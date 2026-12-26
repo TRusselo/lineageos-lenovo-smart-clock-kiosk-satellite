@@ -1,0 +1,6 @@
+__pycache__/
+lenlin-files/
+build/
+dist/
+*.egg-info/
+uv.lock

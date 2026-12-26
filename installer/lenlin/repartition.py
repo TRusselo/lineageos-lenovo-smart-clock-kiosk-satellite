@@ -1,0 +1,139 @@
+"""Give LineageOS the space of the display's other system. Optional.
+
+The one step that could lose fastboot mode, for the second between two writes.
+So the tables are on this computer first, and the way back does not need the
+display's own software: EDL mode is in the chip.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from lenlin import table
+from lenlin.android import adb, ready, shell, wait_quiet
+from lenlin.edl import Edl
+from lenlin.engine import Step, Trouble, save
+from lenlin.identity import partition_size
+from lenlin.modes import EDL_PROMPT, FASTBOOT_PROMPT, POWER_CYCLE, Mode, detect, wait_for_mode
+
+DISK = "/dev/block/mmcblk0"
+TMP = "/data/local/tmp/lenlin-table"
+EXPLAIN = ("Optional: more space. Half of the display's storage is kept for a second system that LineageOS does not use. "
+           "It can be given to your files (about 1 GB more) and to later, bigger updates. The other system is gone for "
+           "good after that. If the power fails in the one second that matters, the tool guides you through a repair.")
+
+
+def read(ctx) -> tuple:
+    """Both copies of the table, from the disk and not from memory."""
+    shell(ctx, "sync; echo 3 > /proc/sys/vm/drop_caches")
+    spare = int(shell(ctx, "cat /sys/block/mmcblk0/size")) - 33
+    shell(ctx, f"dd if={DISK} of={TMP} bs=512 count=34 2>/dev/null && "
+               f"dd if={DISK} of={TMP} bs=512 skip={spare} seek=34 count=33 conv=notrunc 2>/dev/null")
+    copy = ctx.paths.table / "read"
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    adb(ctx, "pull", TMP, copy)
+    shell(ctx, f"rm {TMP}")
+    data = copy.read_bytes()
+    copy.unlink()
+    return data[:table.TABLE], data[table.TABLE:], spare
+
+
+def put(ctx, file: Path, sector: int) -> None:
+    adb(ctx, "push", file, TMP)
+    shell(ctx, f"dd if={TMP} of={DISK} bs=512 seek={sector} conv=notrunc,fsync 2>/dev/null; rm {TMP}")
+
+
+def files(ctx) -> dict:
+    return {name: ctx.paths.table / f"{name}.bin" for name in ("old-main", "old-spare", "new-main", "new-spare")}
+
+
+def written(ctx) -> None:
+    ctx.state["table_written"] = "yes"
+    save(ctx, ctx.state.get("done", []))
+
+
+def repair(ctx) -> None:
+    """Write the new table through EDL mode, which works without anything on the display."""
+    f = files(ctx)
+    sector = int((ctx.paths.table / "spare-sector").read_text())
+    edl = Edl(ctx)
+    ctx.ui.say("The display lost its partition table halfway. That is what the copy on this computer is for.")
+    wait_for_mode(Mode.EDL, ctx, prompt=EDL_PROMPT)
+    with ctx.ui.busy("Repairing the partition table"):
+        edl.write_sectors(sector, f["new-spare"])
+        edl.write_sectors(0, f["new-main"])
+    written(ctx)
+    ctx.ui.say("Repaired.")
+    wait_for_mode(Mode.FASTBOOT, ctx, prompt=FASTBOOT_PROMPT)
+
+
+class RepartitionStep(Step):
+    name = "repartition"
+    title = "Give LineageOS the other system's space"
+
+    def done(self, ctx) -> bool:
+        return ctx.state.get("table_written") == "yes"
+
+    def run(self, ctx) -> None:
+        begun = ctx.state.get("table_written") == "begun"
+        if begun:
+            how = self._look(ctx)
+            if how != "again":
+                written(ctx) if how else repair(ctx)
+                return
+        ready(ctx)
+        main, spare, sector = read(ctx)
+        slot = shell(ctx, "getprop ro.boot.slot_suffix").lstrip("_")
+        try:
+            if table.is_done(main, spare):
+                if not begun:
+                    ctx.ui.say("This display already has the new partitions.")
+                    ctx.state["table_skipped"] = True
+                written(ctx)
+                return
+            new_main, new_spare = table.new_table(main, spare, slot)
+        except table.Refused as e:
+            ctx.ui.keep(f"The partitions stay as they are: {e}. LineageOS works the same without this step.")
+            ctx.state["table_skipped"] = True
+            return
+        f = files(ctx)
+        for name, data in zip(f, (main, spare, new_main, new_spare)):
+            f[name].write_bytes(data)
+        (ctx.paths.table / "spare-sector").write_text(str(sector))
+        Edl(ctx).prepare()          # the way back is ready before it could be needed
+        ctx.state["table_written"] = "begun"
+        save(ctx, ctx.state.get("done", []))
+        ctx.ui.alert("Keep the display's power and cable in now.")
+        with ctx.ui.busy("Writing the new partition table"):
+            # The second copy first: until the first one is written, the display starts as before.
+            put(ctx, f["new-spare"], sector)
+            put(ctx, f["new-main"], 0)
+            good = read(ctx)[:2] == (new_main, new_spare)
+            if not good:
+                put(ctx, f["old-main"], 0)
+                put(ctx, f["old-spare"], sector)
+        if not good:
+            raise Trouble("The new partition table did not read back right, so the old one was put back.", again=True)
+        written(ctx)
+        adb(ctx, "reboot", "bootloader", check=False, timeout=30)
+        with ctx.ui.busy("Restarting the display into fastboot mode"):
+            back = wait_quiet(ctx, Mode.FASTBOOT, 60)
+        if not back:
+            repair(ctx)
+
+    def _look(self, ctx) -> str:
+        """After a run that ended in the middle of the writing: "written" when the new table is there,
+        "again" when the display starts as before, "" when it shows nothing at all."""
+        if not detect(ctx):
+            ctx.ui.physical(POWER_CYCLE)
+        with ctx.ui.busy("Looking whether the display still starts"):
+            for _ in range(60):
+                found = detect(ctx)
+                mode, serial = found[0] if len(found) == 1 else (Mode.NONE, "")
+                if mode == Mode.ADB:
+                    return "again"
+                if mode == Mode.FASTBOOT:
+                    if partition_size(ctx, serial, f"system_{ctx.state['slot']}") == 768 << 20:
+                        return "written"
+                    ctx.runner.run([ctx.state["tools"].fastboot, "-s", serial, "reboot"], timeout=30)
+                ctx.sleep(2)
+        return ""
