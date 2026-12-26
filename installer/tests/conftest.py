@@ -38,8 +38,9 @@ def online(tmp_path, monkeypatch):
         monkeypatch.setattr(module, "fetch", fetch)
     monkeypatch.setattr(plan, "require_free_space", lambda path: None)     # not this computer's disk
     monkeypatch.setattr(edl, "check_libusb", lambda: None)
-    # Pretend partitions are gigabytes of nothing. tests/test_backup.py uses the real sums.
-    monkeypatch.setattr(backup, "_sha", lambda path: f"{path.stat().st_size:064x}")
+    # Pretend partitions are empty files here: on Windows, a file of nothing still takes its full size.
+    # tests/test_backup.py uses real sizes.
+    monkeypatch.setattr(backup, "SECTOR", 0)
     monkeypatch.setattr(modes, "_may_open", lambda device: True)
     monkeypatch.setattr(release, "get", images)
     monkeypatch.setattr(plan, "Tools", SimpleNamespace(locate=lambda cache: context_tools()))

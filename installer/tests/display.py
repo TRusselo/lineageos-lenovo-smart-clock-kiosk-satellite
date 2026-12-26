@@ -10,7 +10,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from lenlin import table
+from lenlin import backup, table
 from lenlin.engine import Context, Paths
 from lenlin.modes import Mode
 from lenlin.runner import CommandFailed, Result, Tools, hidden
@@ -344,7 +344,7 @@ class Display:
             self.write(Path(rest[1]).read_bytes(), int(rest[0]))
         elif what == "r":
             with open(rest[1], "wb") as f:
-                f.truncate(self.size(rest[0]))
+                f.truncate(self.size(rest[0]) // 512 * backup.SECTOR)
         else:
             self.forbidden.append(text)
         return ""
