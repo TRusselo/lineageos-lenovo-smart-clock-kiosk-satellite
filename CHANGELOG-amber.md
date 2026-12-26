@@ -1,6 +1,6 @@
 # Lenovo Smart Display 8 changelog
 
-## Unreleased
+## 2026.12.2 - 2026-12-26
 
 ### Added
 - An installer for Windows, Mac and Linux, from Lenovo's system or the earlier project's ([docs/installer/GUIDE.md](docs/installer/GUIDE.md)). It can also make a plain Android tablet.
