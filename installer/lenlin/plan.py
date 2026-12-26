@@ -209,8 +209,8 @@ class CheckStep(Step):
                       "This version has no update app yet. To get the next one, run lenlin setup --no-kiosk again.",
                       "A factory reset brings Kiosk Satellite back. To leave it out again: lenlin setup --no-kiosk"]
         else:
-            lines += [f"Kiosk Satellite's settings, from any browser at home: {page(address)}. "
-                      "Import your exported settings there too.",
+            lines += [f"Kiosk Satellite's settings, from any browser at home: {page(address)}."
+                      + ("" if ctx.answer("keep") and not ctx.state.get("fresh") else " Import your exported settings there too."),
                       "New versions of LineageOS show up in Home Assistant, as the display's Firmware update."]
         lines.append("The guide: " + doc("GUIDE.md"))
 

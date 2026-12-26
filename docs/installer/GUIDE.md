@@ -61,7 +61,7 @@ It asks its questions first. For most of them, Enter is the right answer:
 | Fixed address | Automatic, from your router |
 | F-Droid, an app store with free and open apps | No app store |
 
-**You can also take the extra space later**, with `lenlin repartition` on a display that already runs LineageOS. That erases the display just like a first install, so it is easiest to choose it now, before you set anything up.
+**You can also take the extra space later**, with `lenlin repartition` on a display that already runs LineageOS. That installs LineageOS again, but copies your apps and settings to your computer first and puts them back at the end.
 
 A box marked **On the display** is your turn. It says which buttons to hold. The screen stays dark in fastboot and EDL mode, which is normal. A logo means the display started as usual: unplug it and try again.
 
@@ -82,11 +82,13 @@ The commands below are typed in a terminal in the unzipped folder: `lenlin\lenli
 | Command | What it does |
 |---|---|
 | `lenlin wifi` | Another Wi-Fi network, or a fixed address |
-| `lenlin repartition` | [More space](../lenovo-smart-display-8-repartition.md). It installs LineageOS again and **erases everything on the display**, so export Kiosk Satellite's settings first. It asks for Wi-Fi and F-Droid again |
+| `lenlin repartition` | [More space](../lenovo-smart-display-8-repartition.md). It installs LineageOS again, and keeps your apps and settings unless you type `erase` |
 | `lenlin wakeword FOLDER` | Adds your own files for Amazon's wake words. None come with this project |
 | `lenlin status` | What the display says about itself |
 
 Updates need no computer. They show up in Home Assistant as the display's **Firmware** update.
+
+**The copy of your apps and settings** is in the folder `lenlin-files/your-data`. It has your passwords in it, so keep it private, and delete it once everything works. If the display does not start with the old data, it starts fresh and the tool says so. To be safe, export Kiosk Satellite's settings first too.
 
 ## If something goes wrong
 

@@ -23,7 +23,7 @@ LIST = "/data/local/tmp/lenlin-list"
 # Left out: a second view of /data/data, what Android makes again by itself, and what is not a file.
 FIND = (r"cd /data && find . \( -path ./user/0 -o -path ./dalvik-cache -o -path ./lost+found -o "
         rf"-path './local/tmp/lenlin*' -o -type s -o -type p \) -prune -o -print > {LIST} && wc -l < {LIST}")
-CLEAR = r"cd /data && find . -mindepth 1 -depth ! -path './user/0*' ! -path './lost+found*' -delete 2>/dev/null; true"
+CLEAR = r"cd /data && find . -mindepth 1 -depth ! -path './user/0*' ! -path './lost+found*' -delete >/dev/null 2>&1; true"
 HOURS = 3 * 3600
 FAILED = "Your apps and settings could not be put back"
 
@@ -147,6 +147,7 @@ class PutBackStep(Step):
 
     def _failed(self, ctx, why: str, erased=False) -> None:
         """A fresh start, which is what the display has now."""
+        ctx.state["fresh"] = True
         ctx.state["answers"] = {**ctx.state["answers"], "zone": android.computer_zone()}
         ctx.ui.keep(f"**{FAILED}:** {why}. The display starts fresh instead."
                     + (f" The copy is still in {ctx.paths.data}." if erased else ""))

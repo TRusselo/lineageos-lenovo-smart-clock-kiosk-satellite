@@ -21,6 +21,9 @@ def test_everything_is_kept(setup):
     assert table.is_done(*d.table) == "a" and d.erased
     assert d.data == "the owner's" and d.kiosk and d.owner and d.props["persist.sys.timezone"] == "Europe/Paris"
     assert not any(w in q for q in ctx.ui.asked for w in ("Wi-Fi", "Fixed address", "F-Droid", "file"))
+    assert "Import your exported settings" not in ctx.ui.text
+    clear = next(c for c in ctx.runner.log if "-delete" in c)
+    assert ">/dev/null 2>&1" in clear         # it names every file, and the log may end up in a report
     copy = ctx.paths.data / "data.tar"
     assert copy.exists() and str(ctx.paths.data) in ctx.ui.text and "passwords" in ctx.ui.text
 
