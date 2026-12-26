@@ -17,13 +17,9 @@ cd "$WORK/repo"
 git config user.name "$(git -C "$START" config user.name)"
 git config user.email "$(git -C "$START" config user.email)"
 # Edits made on GitHub itself. Without them the release could not be pushed.
-# While the GitHub repository is private there is no way to read it from here.
-if GIT_TERMINAL_PROMPT=0 git fetch -q \
-  "https://github.com/${GITHUB_REPO:-TRusselo/lineageos-lenovo-smart-display-kiosk-satellite}.git" main 2>/dev/null; then
-  git merge -q --no-edit FETCH_HEAD
-else
-  echo "The GitHub repository cannot be read without a login. Building GitLab's commit."
-fi
+GIT_TERMINAL_PROMPT=0 git fetch -q \
+  "https://github.com/${GITHUB_REPO:-TRusselo/lineageos-lenovo-smart-display-kiosk-satellite}.git" main
+git merge -q --no-edit FETCH_HEAD
 status=0
 scripts/ci/follow-upstream.sh || status=$?
 [[ $status -eq 3 ]] && exit 0
