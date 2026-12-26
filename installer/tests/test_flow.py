@@ -255,7 +255,7 @@ def test_the_numbers_never_change_in_a_run(setup):
 
 
 @pytest.mark.parametrize("slot", "ab")
-@pytest.mark.parametrize("layout", ["userdata in the middle", "userdata at the end"])
+@pytest.mark.parametrize("layout", ["userdata in the middle", "userdata at the end", "userdata to the last sector"])
 def test_repartitioning(setup, slot, layout):
     from lenlin import table
     d = Display("first", slot=slot, layout=layout)

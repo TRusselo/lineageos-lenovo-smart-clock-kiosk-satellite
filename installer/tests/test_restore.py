@@ -11,7 +11,7 @@ from tests.display import Display
 from tests.gpt import make
 
 YES = {"Type restore": "restore"}
-MIDDLE, END = "userdata in the middle", "userdata at the end"
+MIDDLE, END, LAST = "userdata in the middle", "userdata at the end", "userdata to the last sector"
 
 
 def vbmeta(flags=0, signed=5):
@@ -56,7 +56,7 @@ def is_stock(ctx, d, slot="b"):
     assert d.locked and d.active == slot and d.data == "fresh"
 
 
-@pytest.mark.parametrize("layout", [MIDDLE, END])
+@pytest.mark.parametrize("layout", [MIDDLE, END, LAST])
 @pytest.mark.parametrize("slot", "ab")
 def test_a_repartitioned_display_gets_its_old_table_and_system_back(setup, copy, layout, slot):
     copy(layout)

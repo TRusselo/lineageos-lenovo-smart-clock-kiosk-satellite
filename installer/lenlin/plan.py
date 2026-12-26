@@ -113,9 +113,10 @@ def ask_all(ctx, args) -> dict:
     else:
         answers["install"] = True
         if 10 in (ctx.state.get("screen"), ctx.state.get("inches")):
-            ui.alert("This is a 10-inch display. LineageOS runs on one, but nobody has used this tool yet to go there from "
-                     + ("Lenovo's own" if start == "stock" else "the earlier project's")
-                     + " system. Please say how it went: " + ISSUES_URL)
+            ui.alert("This is a 10-inch display. " + (
+                "LineageOS runs on one, but nobody has used this tool yet to go there from Lenovo's own system."
+                if start == "stock" else "So far, one owner has done this with one.")
+                + " Please say how it went: " + ISSUES_URL)
     answers["tablet"] = tablet
     if answers["install"] and not (start == "lineage" and not ctx.state.get("unreachable")):
         ui.alert("Installing LineageOS erases everything on the display.")

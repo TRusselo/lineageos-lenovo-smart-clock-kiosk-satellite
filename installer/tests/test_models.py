@@ -70,8 +70,8 @@ def test_the_10_inch_display_can_install_a_newer_version(setup):
     assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
 
 
-def ten(system, **more):
-    d = Display(system, layout="userdata at the end", chip=7634944, swapped=True, **more)
+def ten(system, layout="userdata at the end", **more):
+    d = Display(system, layout=layout, chip=7634944, swapped=True, **more)
     d.hash, d.screen = TEN, "1200x1920"
     return d
 
@@ -88,7 +88,7 @@ def test_the_10_inch_display_goes_on_from_the_first_projects_system(setup, more,
     ctx = setup(d, more)
     assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
     assert d.size(f"system_{slot}") == (768 if more else 512) << 20
-    assert "nobody has used this tool yet" in ctx.ui.text
+    assert "one owner has done this" in ctx.ui.text
 
 
 def test_the_10_inch_display_with_the_first_system_can_begin_in_fastboot(setup):
@@ -171,3 +171,39 @@ def test_the_8_inch_display_is_not_asked_about_the_10_inch_label(setup):
 def test_other_commands_do_not_ask_the_label(setup):
     ctx = setup(ten("stock"), command="wifi")
     assert ctx.code == 1 and "Nothing was changed" in ctx.ui.text and not ctx.ui.asked
+
+
+LONGER = "userdata to the last sector"
+
+
+def test_another_10_inch_display_has_a_little_more_user_storage(setup):
+    """Its fastboot says 0x434bde00 bytes, 7 sectors more than the first one. All other sizes are the same."""
+    d = ten("lineage", LONGER)
+    assert d.size("userdata") == 0x434bde00
+    before = {p.name: (p.first, p.last) for p in d.slots()}
+    ctx = setup(d, GO, command="repartition")
+    assert ctx.code == 0 and d.forbidden == [] and d.data == "the owner's", ctx.ui.text
+    now = {p.name: (p.first, p.last) for p in d.slots()}
+    assert now["userdata"] == (3152368, 7405534) and d.size("system_a") == 768 << 20
+    ours = {f"{p}_{s}" for p in ("system", "vendor", "oem", "vbmeta") for s in "ab"} | {"userdata"}
+    assert {n for n in now if now[n] != before[n]} == ours
+
+
+@pytest.mark.parametrize("system, more", [("first", {}), ("stock", LABEL)])
+def test_that_one_can_be_repartitioned_in_the_installation_too(setup, system, more):
+    d = ten(system, LONGER)
+    ctx = setup(d, {**more, **GO})
+    assert ctx.code == 0 and d.forbidden == [] and d.size("system_a") == 768 << 20, ctx.ui.text
+
+
+def test_a_display_that_an_older_version_refused_can_be_repartitioned_later(setup, monkeypatch):
+    from lenlin import table
+    d = ten("first", LONGER)
+    with monkeypatch.context() as older:
+        older.delitem(table.LAYOUTS, LONGER)
+        ctx = setup(d, GO)
+        assert ctx.code == 0 and "not in a layout this tool knows" in ctx.ui.text
+    assert d.size("system_a") == 512 << 20
+    d.data = "the owner's"
+    ctx = setup(d, GO, command="repartition")
+    assert ctx.code == 0 and d.size("system_a") == 768 << 20 and d.data == "the owner's", ctx.ui.text

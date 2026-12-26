@@ -11,7 +11,7 @@ It is for the 8-inch display (**SD-8501F** on the label) and the 10-inch one (**
 | It runs now | 8-inch | 10-inch |
 |---|---|---|
 | LineageOS from this project | Yes | Yes |
-| The earlier project's system | Yes | New in 0.3.1, and not tried on a real display with this tool yet |
+| The earlier project's system | Yes | Yes, done by one owner so far |
 | Lenovo's own system | Yes | New in 0.3.2, and not tried on a real display with this tool yet |
 
 From Lenovo's own system, it asks you to confirm the 10-inch display's label. The **SD-X501F** (the M10, sold in Japan) is a different display that nobody has tried: stop there if you have one.

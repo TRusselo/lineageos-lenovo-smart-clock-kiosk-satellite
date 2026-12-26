@@ -4,7 +4,7 @@ A table is never written from a file. The bootloader changes it each time it
 changes the active slot, so this takes the display's own and only moves the
 partitions of both systems and of user storage. All others, with the
 bootloader, the keys and the factory data, stay where they are. Displays come
-with one of two layouts, and any other is refused.
+with one of three layouts, and any other is refused.
 """
 from __future__ import annotations
 
@@ -90,6 +90,10 @@ LAYOUTS = {
     ], {**SMALL, **packed(161 * MB, ("vendor_b", 128 * MB), ("system_b", 768 * MB), ("oem_b", 307 * MB)),
         "userdata": (3152368, 7405527)}),
 }
+# Some 10-inch displays: user storage goes on to the last sector a table can use. All else is the same.
+_END = LAYOUTS["userdata at the end"]
+LAYOUTS["userdata to the last sector"] = Layout(
+    [*_END.old[:-1], ("userdata", 5200368, 7405534)], {**_END.new, "userdata": (3152368, 7405534)})
 
 
 def _check(head: bytes, entries: bytes) -> None:
