@@ -1,4 +1,4 @@
-"""Only a Lenovo Smart Display 8 (SD-8501F, "amber") gets past here, and a 10" one that runs our system.
+"""Only a Lenovo Smart Display 8 (SD-8501F, "amber") gets past here, and a 10" one with one of our systems.
 
 The 10" display has the same product name in fastboot. The two are told apart
 by a hardware ID there, and by the screen's size once a system runs.
@@ -16,7 +16,8 @@ from lenlin.ui import choose
 PRODUCT = "msm8x53"
 # at-perm-attr-hash in fastboot -> the display's size in inches.
 HARDWARE_IDS = {"802e273eca8ccaaa69b1623f96cd7e11": 8, "d297f657599cca07f365a13dfa8d3ec6": 10}
-SCREENS = ("800x1280", "1280x800")
+# The screen, as our first firmware gives it -> the display's size in inches.
+SCREENS = {"800x1280": 8, "1280x800": 8, "1200x1920": 10, "1920x1200": 10}
 FIRST_FIRMWARE = "OIMK.211005.001/7795499:userdebug"
 OLD_PROJECT = "https://github.com/TRusselo/lenovo-display-ha-kiosk"
 
@@ -44,7 +45,7 @@ def value(out: str, key: str) -> str:
 
 
 def check_fastboot(ctx, serial) -> Fastboot:
-    """Stop for anything that is not the 8" display, or the 10" one that already runs our system."""
+    """Stop for anything that is not the 8" display, or the 10" one with one of our systems."""
     product = value(getvar(ctx, serial, "product"), "product")
     vboot = getvar(ctx, serial, "at-vboot-state")
     if product != PRODUCT:
@@ -58,7 +59,7 @@ def check_fastboot(ctx, serial) -> Fastboot:
             if ctx.state.get("table_written") else f"For other displays, see {OLD_PROJECT}. Nothing was changed."))
     if not found and not ctx.answer("is_8_inch") and ctx.state.get("start") not in ("first", "lineage"):
         ctx.ui.say("This display does not say which model it is. Look at the label under it: the 8-inch one is SD-8501F. "
-                   "The 10-inch one (SD-X701B) can only be updated from LineageOS.")
+                   "The 10-inch one (SD-X701B) can only be updated from LineageOS or the earlier project's system.")
         if not choose(ctx.ui, "Type 8501 if the label says SD-8501F, or press Enter to stop: ", "8501"):
             raise Stop("Stopped. Nothing was changed.")
         ctx.state.setdefault("answers", {})["is_8_inch"] = True
@@ -66,12 +67,16 @@ def check_fastboot(ctx, serial) -> Fastboot:
     old = locked == ""
     if old:
         locked = {"yes": "0"}.get(value(getvar(ctx, serial, "unlocked"), "unlocked"), "")
-    # An unlocked 10" with no known system yet is started once to see which it has: only ours goes on.
-    if HARDWARE_IDS.get(found) == 10 and ctx.state.get("start") != "lineage" and (
-            ctx.state.get("start") or locked != "0"):
-        raise Stop("This is the 10-inch display (SD-X701B). The installer can only repartition and update it while it "
-                   "already runs LineageOS from this project: start it, connect it and run this again. To install "
-                   f"from Lenovo's system, see {OLD_PROJECT}. Nothing was changed.")
+    start = ctx.state.get("start")
+    # A 10" board was also made with the 8" screen (the M10 for Japan), and nobody has tried that one.
+    if start == "first" and found and HARDWARE_IDS[found] != ctx.state.get("screen", 8):
+        raise Stop("This display's screen does not belong to its model, so it is not one this tool knows. "
+                   f"Nothing was changed. Please report it: {ISSUES_URL}")
+    # An unlocked 10" with no known system yet is started once to see which it has: only ours go on.
+    if HARDWARE_IDS.get(found) == 10 and start not in ("first", "lineage") and (start or locked != "0"):
+        raise Stop("This is the 10-inch display (SD-X701B). The installer can only take it from LineageOS or from the "
+                   "earlier project's system, not from Lenovo's own yet. If it runs one of those: start it, connect it "
+                   f"and run this again. Otherwise, install the earlier project first: {OLD_PROJECT}. Nothing was changed.")
     return Fastboot(
         current=value(getvar(ctx, serial, "current-slot"), "current-slot").lstrip("_") or "a",
         successful={s: value(getvar(ctx, serial, f"slot-successful:{s}"), f"slot-successful:{s}") == "yes" for s in "ab"},
@@ -99,7 +104,10 @@ def running(ctx, serial) -> str:
         return ""
     size = ctx.runner.run([ctx.state["tools"].adb, "-s", serial, "shell", "wm", "size"], check=False, timeout=20).out
     m = re.search(r"Physical size:\s*(\d+x\d+)", size)
-    if m and m.group(1) not in SCREENS:
-        raise Stop(f"This is the 10-inch display, on the earlier project's system. The installer cannot take it from "
-                   f"there yet: see {OLD_PROJECT}. Nothing was changed.")
-    return "first" if m else ""
+    if not m:
+        return ""
+    if m.group(1) not in SCREENS:
+        raise Stop(f"This display has the earlier project's system and a screen this tool does not know ({m.group(1)}). "
+                   f"Nothing was changed. Please report it: {ISSUES_URL}")
+    ctx.state["screen"] = SCREENS[m.group(1)]
+    return "first"

@@ -6,7 +6,13 @@ It starts from either system:
 - **Lenovo's own system**, as the display came.
 - **The Android 8.1 system** of the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk).
 
-It is for the 8-inch display (**SD-8501F** on the label). The 10-inch one (**SD-X701B**) it only takes while it already runs LineageOS from this project, for `lenlin repartition` and updates; it refuses to install on it from Lenovo's system.
+It is for the 8-inch display (**SD-8501F** on the label), and in part for the 10-inch one (**SD-X701B**):
+
+| It runs now | 8-inch | 10-inch |
+|---|---|---|
+| LineageOS from this project | Yes | Yes |
+| The earlier project's system | Yes | New in 0.3.1, and not tried on a real display with this tool yet |
+| Lenovo's own system | Yes | No. Install the [earlier project](https://github.com/TRusselo/lenovo-display-ha-kiosk) first |
 
 > [!CAUTION]
 > **It erases everything on the display.** The code and docs were written by an AI (Claude) with the author, and there is no warranty.

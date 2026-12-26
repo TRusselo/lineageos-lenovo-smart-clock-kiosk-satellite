@@ -1,7 +1,7 @@
 """lenlin repartition writes nothing on another model, also one with the same partitions and screen."""
 import pytest
 
-from tests.display import Display
+from tests.display import Display, Mode
 
 GO = {"Type repartition": "repartition"}
 
@@ -70,11 +70,60 @@ def test_the_10_inch_display_can_install_a_newer_version(setup):
     assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
 
 
-@pytest.mark.parametrize("system", ["stock", "first"])
-def test_the_10_inch_display_is_refused_from_any_other_system(setup, system):
-    d = Display(system)
-    d.hash = TEN
-    parts = dict(d.parts)
+def ten(system, **more):
+    d = Display(system, layout="userdata at the end", chip=7634944, swapped=True, **more)
+    d.hash, d.screen = TEN, "1200x1920"
+    return d
+
+
+def refused(d, ctx):
+    assert ctx.code == 1 and "Nothing was changed" in ctx.ui.text, ctx.ui.text
+    assert set(d.parts.values()) <= {"stock", "first"} and not d.erased and d.forbidden == []
+
+
+@pytest.mark.parametrize("slot", "ab")
+@pytest.mark.parametrize("more", [{}, {"Type repartition": "repartition"}])
+def test_the_10_inch_display_goes_on_from_the_first_projects_system(setup, more, slot):
+    d = ten("first", slot=slot)
+    ctx = setup(d, more)
+    assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
+    assert d.size(f"system_{slot}") == (768 if more else 512) << 20
+    assert "nobody has used this tool yet" in ctx.ui.text
+
+
+def test_the_10_inch_display_with_the_first_system_can_begin_in_fastboot(setup):
+    d = ten("first")
+    d.mode = Mode.FASTBOOT
+    ctx = setup(d)
+    assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
+
+
+def test_a_rerun_on_the_10_inch_display_still_knows_it(setup):
+    """The model is asked again in fastboot, when the first system and its screen size are gone."""
+    d = ten("first")
+    d.never_starts = {"a"}
+    assert setup(d).code == 1
+    d.never_starts = set()
+    ctx = setup(d)
+    assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
+
+
+@pytest.mark.parametrize("hash, screen", [(TEN, "800x1280"), ("802e273eca8ccaaa69b1623f96cd7e11", "1200x1920")])
+def test_a_screen_that_does_not_fit_the_model_is_refused(setup, hash, screen):
+    """The M10 for Japan is a 10-inch board with the 8-inch screen. Nobody has tried it."""
+    d = ten("first")
+    d.hash, d.screen = hash, screen
+    refused(d, setup(d))
+
+
+def test_a_screen_of_another_size_is_refused(setup):
+    d = ten("first")
+    d.screen = "1024x600"
+    refused(d, setup(d))
+
+
+def test_the_10_inch_display_is_refused_from_lenovos_system(setup):
+    d = ten("stock")
     ctx = setup(d, {"Type repartition": "repartition"})
-    assert ctx.code == 1 and "10-inch" in ctx.ui.text and "Nothing was changed" in ctx.ui.text
-    assert d.parts == parts and not d.erased and d.locked == (system == "stock")
+    refused(d, ctx)
+    assert "10-inch" in ctx.ui.text and d.locked

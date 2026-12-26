@@ -61,6 +61,7 @@ class Display:
         self.locked = system == "stock"
         self.bootloader = "2021"
         self.hash = "802e273eca8ccaaa69b1623f96cd7e11"
+        self.screen = "800x1280"
         self.table = list(make(table.LAYOUTS[layout].old, spare_flags=not chip, swapped=swapped))
         self.chip = chip or DISK            # some storage chips are bigger than the table says
         # Their end has a table for the whole chip, which the bootloader keeps its slot flags in.
@@ -261,7 +262,7 @@ class Display:
         if c.startswith("restorecon"):
             return ""
         if c == "wm size":
-            return "Physical size: 800x1280"
+            return f"Physical size: {self.screen}"
         if c == "id -u":
             return "0" if self.root else "2000"
         if m := re.fullmatch(r"setprop (persist\S+) (\S+)", c):
