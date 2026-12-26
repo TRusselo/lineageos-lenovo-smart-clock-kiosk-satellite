@@ -197,7 +197,9 @@ class CheckStep(Step):
         if not good:
             lines.append("The display has not marked this start as good yet. Leave it on for a few minutes.")
         if tablet:
-            lines += ["New versions of LineageOS show up in Settings > System > Updater.",
+            updater = android.shell(ctx, f"pm path {android.UPDATER}", check=False)
+            lines += ["New versions of LineageOS show up in Settings > System > Updater." if updater else
+                      "This version has no update app yet. To get the next one, run lenlin setup --no-kiosk again.",
                       "A factory reset brings Kiosk Satellite back. To leave it out again: lenlin setup --no-kiosk"]
         else:
             lines += [f"Kiosk Satellite's settings, from any browser at home: {page(address)}. "

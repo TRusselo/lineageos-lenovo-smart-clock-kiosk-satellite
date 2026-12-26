@@ -48,7 +48,7 @@ NOTHING_HINT = ("Nothing yet. If the screen shows a logo, the display is startin
                 "charge.")
 WINDOWS_HINT = "On Windows, a dark screen and nothing found usually means a missing driver: " + doc("drivers.md")
 NO_PERMISSION = ("The display is connected, but this computer account may not use it. Do the one-time USB setup in "
-                 + doc("LINUX.md", "USB access") + ", then unplug the display's USB cable and plug it back in. The tool "
+                 + doc("drivers.md", "Linux") + ", then unplug the display's USB cable and plug it back in. The tool "
                  "goes on by itself.")
 ALLOW = "Tap **Allow** on the display's screen, where it asks about USB debugging."
 

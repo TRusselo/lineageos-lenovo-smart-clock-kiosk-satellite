@@ -32,7 +32,11 @@ The partition table can stay as it is. [Repartitioning](docs/lenovo-smart-displa
 
 ## Installing
 
-**An installer that does all of this for you is on its way.** Until then this is for people who are at home with `fastboot`. It is for the 8" (SD-8501F) only, never the 10".
+**[Use the installer](docs/installer/GUIDE.md).** It takes a display from Lenovo's own system or from the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk) to LineageOS in about 20 minutes, from Windows, a Mac or Linux. It is for the 8" (SD-8501F) only, never the 10".
+
+### By hand
+
+For people who are at home with `fastboot`.
 
 The display's verified boot has to be unlocked first. The [Lenovo Smart Display project](https://github.com/TRusselo/lenovo-display-ha-kiosk) does that, so a display that already runs its firmware is ready. These steps have only been tried on one display, on slot B, with Lenovo's final 2021 bootloader.
 

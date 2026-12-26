@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- An installer for Windows, Mac and Linux, from Lenovo's system or the earlier project's ([docs/installer/GUIDE.md](docs/installer/GUIDE.md)). It can also make a plain Android tablet.
 - LineageOS's own Updater, in Settings > System, for a display without Kiosk Satellite. It is off while Kiosk Satellite is installed, which shows updates itself. Releases are signed for both.
 
 ## 2026.12.1 - 2026-12-26

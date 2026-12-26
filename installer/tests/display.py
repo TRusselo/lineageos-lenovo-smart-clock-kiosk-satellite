@@ -65,6 +65,7 @@ class Display:
         self.owner = self.kiosk
         self.accounts = False
         self.installing = False             # the system's own installer of Kiosk Satellite runs
+        self.updater = True
         self.no_store = False               # and cannot get it
         self.store = STORE
         self.wifi_on = True
@@ -217,6 +218,8 @@ class Display:
         if m := re.fullmatch(r"setprop (persist\S+) (\S+)", c):
             self.props[m[1]] = m[2]
             return ""
+        if c == "pm path org.lineageos.updater":
+            return "package:/system/app/KioskUpdater.apk" if self.updater else ""
         if c.startswith("pm path"):
             return "package:/data/app/me.jxl.kiosk_satellite" if self.kiosk else ""
         if c.startswith("ip -4 addr"):

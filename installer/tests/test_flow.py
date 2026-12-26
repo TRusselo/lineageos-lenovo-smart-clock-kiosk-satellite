@@ -315,3 +315,23 @@ def test_a_fixed_address(setup):
     ctx = setup(d, {"Fixed address": "192.0.2.50", "Gateway": "192.0.2.1"})
     finished(ctx, d)
     assert d.address == "192.0.2.50" and "http://192.0.2.50:2324" in ctx.ui.text
+
+
+@pytest.mark.parametrize("updater, says", [(True, "Settings > System > Updater"), (False, "no update app yet")])
+def test_a_tablet_is_told_how_it_gets_updates(setup, updater, says):
+    d = Display("first")
+    d.updater = updater
+    assert says in setup(d, argv=["--no-kiosk"]).ui.text
+
+
+def test_every_page_the_tool_names_exists():
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    pages = {n for f in (root / "installer/lenlin").glob("*.py")
+             for n in re.findall(r'[^f] doc\("([^"]+)"(?:, "([^"]+)")?\)', f.read_text())}
+    assert len(pages) >= 3
+    for name, section in pages:
+        text = (root / "docs/installer" / name).read_text()
+        assert not section or re.search(rf"^#+ {section}$", text, re.M), (name, section)
