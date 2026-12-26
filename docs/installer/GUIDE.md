@@ -55,7 +55,7 @@ It asks its questions first. For most of them, Enter is the right answer:
 | Question | Enter means |
 |---|---|
 | Erase and install | Stop. Type `install` to go on |
-| Copy Lenovo's system first (only from Lenovo's system) | Make the copy. It is the only way back to Lenovo's system |
+| Copy Lenovo's system first (only from Lenovo's system) | Make the copy. It is the only way back to Lenovo's system, with `lenlin restore` |
 | [More space](../lenovo-smart-display-8-repartition.md) | Leave the partitions as they are |
 | Wi-Fi name and password | Choose the network on the display later |
 | Fixed address | Automatic, from your router |
@@ -89,6 +89,17 @@ The commands below are typed in a terminal in the unzipped folder: `lenlin\lenli
 Updates need no computer. They show up in Home Assistant as the display's **Firmware** update.
 
 **The copy of your apps and settings** is in the folder `lenlin-files/your-data`. It has your passwords in it, so keep it private, and delete it once everything works. If the display does not start with the old data, the tool offers a fresh start. To be safe, export Kiosk Satellite's settings first too.
+
+## Going back to Lenovo's system
+
+**New, and not tried on a real display yet.** It has only run against simulated ones. If you use it, please [say how it went](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/issues/new).
+
+`lenlin restore` puts Lenovo's own system back and locks the display again, also after repartitioning. It needs the copy that was made before the installation, from this same display:
+
+- a copy made by lenlin is found by itself, in `lenlin-files/lenovo-system`
+- for any other place, or the zip file of the [first project](https://github.com/TRusselo/lenovo-display-ha-kiosk): `lenlin restore FOLDER`
+
+It erases LineageOS and everything else on the display, takes about 10 minutes, and asks you to hold the buttons twice. The bootloader and the display's own keys are never written. Without a copy there is no way back.
 
 ## If something goes wrong
 

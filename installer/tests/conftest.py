@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from lenlin import android, backup, cli, edl, modes, plan, release, unlock, uvrun
+from lenlin import android, backup, cli, edl, modes, plan, release, restore, unlock, uvrun
 from tests.display import context
 
 RELEASE = "2026.12.1"
@@ -34,7 +34,7 @@ def online(tmp_path, monkeypatch):
             found[name] = root / f"{name}.img"
             found[name].write_text(f"{RELEASE} {name}")
         return found
-    for module in (android, edl, plan, unlock, uvrun):
+    for module in (android, edl, plan, restore, unlock, uvrun):
         monkeypatch.setattr(module, "fetch", fetch)
     monkeypatch.setattr(plan, "require_free_space", lambda path: None)     # not this computer's disk
     monkeypatch.setattr(edl, "check_libusb", lambda: None)

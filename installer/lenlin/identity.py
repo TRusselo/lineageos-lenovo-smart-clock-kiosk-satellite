@@ -51,7 +51,7 @@ def check_fastboot(ctx, serial) -> Fastboot:
         if not product:
             raise subprocess.TimeoutExpired("getvar product", 20)
         raise Stop(f"This is not a Lenovo Smart Display (it says {product}). Nothing was changed.")
-    found = value(vboot, "at-perm-attr-hash")
+    found = next(iter(HARDWARE_IDS)) if ctx.state.get("own_copy") else value(vboot, "at-perm-attr-hash")
     if found and found not in HARDWARE_IDS:
         raise Stop("This is not the 8-inch display (SD-8501F) or the 10-inch one (SD-X701B). " + (
             "Its partitions were changed by an earlier step, so keep the tool's folder and ask for help: " + ISSUES_URL

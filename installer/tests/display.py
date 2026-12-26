@@ -137,6 +137,10 @@ class Display:
     def size(self, name):
         return next(((p.last - p.first + 1) * 512 for p in self.slots() if p.name == name), None)
 
+    def old_layout(self):
+        now = [(p.name, p.first, p.last) for p in self.slots() or []]
+        return now in [layout.old for layout in table.LAYOUTS.values()]
+
     def running(self):
         return self.parts[f"system_{self.active}"]
 
@@ -355,7 +359,9 @@ class Display:
                 self.forbidden.append(" ".join(args))
             if self.locked:
                 self.forbidden.append("flash while locked")
-            self.parts[name] = data.decode().split()[0]
+            self.parts[name] = "stock" if b"stock" in data else data.decode().split()[0]
+            if b"stock" in data and not self.old_layout():
+                self.forbidden.append("Lenovo's system in the new partitions")
             return "OKAY"
         if args == ["erase", "userdata"]:
             self.saved = getattr(self, "saved", None) or (self.wifi, self.kiosk, self.owner, self.store, dict(self.props))
@@ -373,6 +379,11 @@ class Display:
             return "OKAY"
         if args == ["oem", "at-unlock-vboot", "default_credential"]:
             self.locked = False
+            return "OKAY"
+        if args == ["oem", "at-lock-vboot"]:
+            if set(self.parts.values()) != {"stock"} or not self.old_layout() or self.data != "fresh":
+                self.forbidden.append("locked with something else than Lenovo's system")
+            self.locked = True
             return "OKAY"
         self.forbidden.append(" ".join(args))
         return "OKAY"
@@ -394,7 +405,7 @@ class Display:
         at = next(i for i, a in enumerate(args) if a.endswith("edl.py"))
         what, *rest = args[at + 1:]
         if what == "rs":
-            data = self.table[0] if rest[0] == "0" else self.table[1]
+            data = self.sectors(int(rest[0]), int(rest[1]))
             Path(rest[2]).write_bytes(data[:int(rest[1]) * 512])
         elif what == "ws":
             self.write(Path(rest[1]).read_bytes(), int(rest[0]))

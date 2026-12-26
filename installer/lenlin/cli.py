@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import signal
 import sys
 import time
@@ -39,6 +40,8 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--zip", type=Path, metavar="FILE", help="a downloaded release zip, with its .sig next to it")
     w = command("wakeword", "add your own wake word files")
     w.add_argument("folder", type=Path)
+    b = command("restore", "put Lenovo's own system back, from the copy made before the installation")
+    b.add_argument("copy", type=Path, nargs="?", metavar="FOLDER", help="the copy: a folder, or the first project's zip")
     command("status", "what the display says about itself")
     return p
 
@@ -49,7 +52,7 @@ def _folder(args) -> Path:
         return args.workdir
     places = [Path.cwd() / FOLDER, Path(sys.argv[0]).resolve().parent / FOLDER, Path.home() / FOLDER]
     for place in places:
-        if (place / "progress.json").is_file():
+        if (place / "progress.json").is_file() or args.command == "restore" and (place / "lenovo-system").is_dir():
             return place
     for place in places:
         try:
@@ -169,6 +172,41 @@ def repartition(ctx, args) -> int:
     return _run(ctx, plan.steps(ctx.state["start"], ctx.state["answers"]), done)
 
 
+def restore(ctx, args) -> int:
+    from lenlin import restore as back
+    ctx.ui.title("Put Lenovo's system back")
+    copy = args.copy or ctx.paths.backup
+    if copy.is_file():
+        copy = back.unpack(ctx, copy)
+    if not (copy / "partitions").is_dir():
+        raise Stop(f"There is no copy of Lenovo's system in {copy}. To say where it is: lenlin restore FOLDER")
+    with ctx.ui.busy("Checking the copy"):
+        wrong = back.problems(copy)
+    if wrong:
+        raise Stop(f"The copy in {copy} cannot be put back: {'; '.join(wrong)}. Nothing was changed. If you have another "
+                   "one: lenlin restore FOLDER")
+    ctx.ui.say("This takes about 10 minutes, and two rounds of holding buttons. The display gets Lenovo's own partitions and "
+               "system back, and is locked again as it came from the factory.")
+    ctx.ui.alert("This command is new and has not been tried on a real display yet.")
+    ctx.ui.alert("This erases LineageOS and everything else on the display. To keep Kiosk Satellite's settings, export them "
+                 "first.")
+    if not choose(ctx.ui, "Type restore to do it, or press Enter to stop: ", "restore"):
+        raise Stop("Stopped. Nothing was changed.")
+    ctx.state["copy"], ctx.state["begins_again"] = copy, True
+    # An unfinished setup means nothing after this, and setup must never go on from here.
+    forget(ctx)
+    ctx.paths.progress = ctx.paths.root / "restore.json"
+    steps = [plan.ToolsStep(), *(step() for step in back.STEPS)]
+    ok = run_steps(steps, ctx)
+    forget(ctx)
+    if not ok:
+        return 1
+    if copy == ctx.paths.root / "lenovo-system-unpacked":
+        shutil.rmtree(copy, ignore_errors=True)
+    ctx.ui.ok("Lenovo's system is back. The display starts it now, which takes a few minutes, and shows its first setup.")
+    return 0
+
+
 def add_wakeword(ctx, args) -> int:
     problems = wakeword.check_folder(args.folder)
     if problems:
@@ -195,7 +233,8 @@ def selfcheck() -> int:
     return 0
 
 
-COMMANDS = {"setup": setup, "wifi": wifi, "repartition": repartition, "wakeword": add_wakeword, "status": status}
+COMMANDS = {"setup": setup, "wifi": wifi, "repartition": repartition, "wakeword": add_wakeword, "restore": restore,
+            "status": status}
 
 
 def _stop_adb(ctx) -> None:

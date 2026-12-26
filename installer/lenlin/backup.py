@@ -5,7 +5,7 @@ partitions come first, so even a cut-short run keeps the irreplaceable ones.
 A rerun keeps every file already read in full. The backup holds unit-specific
 data (persist, modemst, devinfo, keymaster) and must never be shared.
 
-The old project's `lhk restore` puts it back, on the display it came from only.
+`lenlin restore` puts it back (restore.py), on the display it came from only.
 """
 from __future__ import annotations
 

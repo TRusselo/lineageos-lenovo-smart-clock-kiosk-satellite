@@ -15,7 +15,8 @@ from lenlin.ui import choose
 PARTITIONS = {"system": "system", "vendor": "vendor", "product": "oem", "boot": "boot", "vbmeta": "vbmeta"}
 ALLOWED = [re.compile(p) for p in (
     r"getvar \S+", rf"flash ({'|'.join(PARTITIONS.values())})_[ab] .+", r"erase userdata", r"set_active [ab]",
-    r"reboot", r"oem at-unlock-vboot default_credential")]
+    r"reboot", r"oem at-unlock-vboot default_credential",
+    r"oem at-lock-vboot")]        # only lenlin/restore.py, with Lenovo's system on both slots
 
 
 class ForbiddenCommand(Exception):

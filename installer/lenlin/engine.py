@@ -164,8 +164,8 @@ def attempt(step: Step, ctx: Context) -> bool:
                 continue
             where = report.make(ctx)
             ctx.ui.failure(f"{trouble.what} This happened {TRIES} times in a row.",
-                           f"Leave the display as it is. Run the same command again whenever you like: it goes on at this "
-                           f"step. If it stops here again, please report it at {ISSUES_URL} and attach this file: {where}. "
+                           "Leave the display as it is. Run the same command again whenever you like: it "
+                           f"{'begins again' if ctx.state.get('begins_again') else 'goes on at this step'}. If it stops here again, please report it at {ISSUES_URL} and attach this file: {where}. "
                            "It has no password, network name, address or serial number in it.")
             return False
     return False

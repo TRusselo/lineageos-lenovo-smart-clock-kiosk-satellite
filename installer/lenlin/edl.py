@@ -79,6 +79,9 @@ class Edl:
         for n in names:
             self._run("r", n, str(Path(dest_dir) / f"{n}.bin"))
 
+    def read_sectors(self, start: int, count: int, file) -> None:
+        self._run("rs", str(start), str(count), str(file))
+
     def write_sectors(self, start: int, file) -> None:
         """Write a file from a sector on, and read it back: edl ends without an error when a write fails."""
         data = Path(file).read_bytes()

@@ -18,8 +18,8 @@ from lenlin.modes import EDL_PROMPT, FASTBOOT_PROMPT, POWER_CYCLE, Mode, detect,
 DISK = "/dev/block/mmcblk0"
 TMP = "/data/local/tmp/lenlin-table"
 EXPLAIN = ("Optional: more space. Half of the display's storage is kept for a second system that LineageOS does not use. "
-           "It can be given to your files (about 1 GB more) and to later, bigger updates. The other system is gone for "
-           "good after that. If the power fails in the one second that matters, the tool guides you through a repair.")
+           "It can be given to your files (about 1 GB more) and to later, bigger updates. The other system is erased. "
+           "If the power fails in the one second that matters, the tool guides you through a repair.")
 
 
 def read(ctx) -> tuple:

@@ -116,7 +116,7 @@ def ask_all(ctx, args) -> dict:
         if not choose(ui, "Type install to go on, or press Enter to stop: ", "install"):
             raise Stop("Stopped. Nothing was changed.")
     if start == "stock" and not ctx.state.get("unreachable"):
-        ui.say("The tool can copy Lenovo's system to this computer first. That copy is the only way back to it. It takes "
+        ui.say("The tool can copy Lenovo's system to this computer first. That copy is the only way back to it, with lenlin restore. It takes "
                "about 10 minutes and 3 GB, and one more round of holding buttons.")
         answers["copy"] = not choose(ui, "Press Enter to make the copy, or type skip: ", "skip")
     if answers["install"]:

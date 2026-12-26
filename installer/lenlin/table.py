@@ -191,6 +191,24 @@ def new_table(main: bytes, spare: bytes, slot: str) -> tuple:
     if new is None:
         raise Refused("this display is already repartitioned" if is_done(main, spare)
                       else "this display's partitions are not in a layout this tool knows")
+    return _with(main, spare, new)
+
+
+def old_table(main: bytes, spare: bytes) -> tuple:
+    """The way back: both copies of the display's own table, with Lenovo's partitions."""
+    now = [(p.name, p.first, p.last) for p in read_table(main, spare)]
+    for layout in LAYOUTS.values():
+        if now == layout.old:
+            return main, spare
+        for slot in "ab":
+            new = _moved(layout, slot)
+            if now == [(n, *new.get(n, (f, l))) for n, f, l in layout.old]:
+                return _with(main, spare, {n: (f, l) for n, f, l in layout.old})
+    raise Refused("this display's partitions are not in a layout this tool knows")
+
+
+def _with(main: bytes, spare: bytes, new: dict) -> tuple:
+    """Both copies, with the partitions in `new` at other places."""
     entries = bytearray(main[2 * SECTOR:])
     for at in range(0, len(entries), 128):
         name = entries[at + 56:at + 128].decode("utf-16le").rstrip("\0")
