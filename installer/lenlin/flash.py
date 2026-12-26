@@ -94,7 +94,8 @@ def install(ctx) -> None:
     if {k: done.get(k) for k in want} != want:
         done = {**want, "names": []}
     ctx.state["written"] = done
-    ctx.ui.say(f"LineageOS {version(ctx)} goes to slot {slot.upper()}. Keep the cable and the power in.")
+    ctx.ui.say(f"LineageOS {version(ctx)} goes to slot {slot.upper()}. Keep the cable and the power in. "
+               "The display's screen stays off until all parts are installed. That is normal.")
     for number, (name, part) in enumerate(PARTITIONS.items(), 1):
         if name in done["names"]:
             continue

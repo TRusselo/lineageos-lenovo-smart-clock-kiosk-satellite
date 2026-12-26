@@ -335,3 +335,9 @@ def test_every_page_the_tool_names_exists():
     for name, section in pages:
         text = (root / "docs/installer" / name).read_text()
         assert not section or re.search(rf"^#+ {section}$", text, re.M), (name, section)
+
+
+def test_the_dark_screen_is_explained_before_the_first_part(setup):
+    lines = setup(Display("first")).ui.lines
+    note = next(i for i, l in enumerate(lines) if "screen stays off" in l)
+    assert note < next(i for i, l in enumerate(lines) if "Installing part 1" in l)
