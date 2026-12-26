@@ -1,4 +1,4 @@
-# Installing LineageOS on a Lenovo Smart Display 8
+# Installing LineageOS on a Lenovo Smart Display 8 or 10
 
 `lenlin` (LENovo LINeage) does the whole installation from your computer. It tells you each time it needs you at the display. If anything goes wrong, run the same command again: it goes on where it stopped.
 
@@ -6,13 +6,15 @@ It starts from either system:
 - **Lenovo's own system**, as the display came.
 - **The Android 8.1 system** of the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk).
 
-It is for the 8-inch display (**SD-8501F** on the label), and in part for the 10-inch one (**SD-X701B**):
+It is for the 8-inch display (**SD-8501F** on the label) and the 10-inch one (**SD-X701B**):
 
 | It runs now | 8-inch | 10-inch |
 |---|---|---|
 | LineageOS from this project | Yes | Yes |
 | The earlier project's system | Yes | New in 0.3.1, and not tried on a real display with this tool yet |
-| Lenovo's own system | Yes | No. Install the [earlier project](https://github.com/TRusselo/lenovo-display-ha-kiosk) first |
+| Lenovo's own system | Yes | New in 0.3.2, and not tried on a real display with this tool yet |
+
+From Lenovo's own system, it asks you to confirm the 10-inch display's label. The **SD-X501F** (the M10, sold in Japan) is a different display that nobody has tried: stop there if you have one.
 
 > [!CAUTION]
 > **It erases everything on the display.** The code and docs were written by an AI (Claude) with the author, and there is no warranty.

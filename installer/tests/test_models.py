@@ -122,8 +122,52 @@ def test_a_screen_of_another_size_is_refused(setup):
     refused(d, setup(d))
 
 
-def test_the_10_inch_display_is_refused_from_lenovos_system(setup):
+LABEL = {"Type X701": "X701"}
+
+
+@pytest.mark.parametrize("slot", "ab")
+@pytest.mark.parametrize("more", [{}, {"Type repartition": "repartition"}, {"type skip": "skip"}])
+def test_the_10_inch_display_goes_on_from_lenovos_system(setup, more, slot):
+    d = ten("stock", slot=slot)
+    ctx = setup(d, {**LABEL, **more})
+    assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
+    assert d.size(f"system_{slot}") == (768 if "Type repartition" in more else 512) << 20
+    assert "nobody has used this tool yet" in ctx.ui.text
+    assert (ctx.paths.backup / "SHA256SUMS").is_file() == ("type skip" not in more)
+    assert sum("Type X701" in q for q in ctx.ui.asked) == 1
+
+
+def test_the_label_is_asked_before_anything_is_changed(setup):
+    """Lenovo's system does not tell the screen's size, and the M10 for Japan may have the same ID."""
     d = ten("stock")
-    ctx = setup(d, {"Type repartition": "repartition"})
+    ctx = setup(d)
     refused(d, ctx)
-    assert "10-inch" in ctx.ui.text and d.locked
+    assert "SD-X701" in ctx.ui.text and d.locked and not any("Type install" in q for q in ctx.ui.asked)
+
+
+def test_a_rerun_from_lenovos_system_does_not_ask_the_label_again(setup):
+    d = ten("stock")
+    d.never_starts = {"a"}
+    assert setup(d, LABEL).code == 1
+    d.never_starts = set()
+    ctx = setup(d)
+    assert ctx.code == 0 and d.running() == "2026.12.1" and not any("Type X701" in q for q in ctx.ui.asked), ctx.ui.text
+
+
+def test_an_unlocked_10_inch_display_that_does_not_start_can_be_installed(setup):
+    d = ten("stock")
+    d.locked, d.mode = False, Mode.FASTBOOT
+    refused(d, setup(d, folder="one"))
+    d.mode = Mode.FASTBOOT
+    ctx = setup(d, LABEL, folder="two")
+    assert ctx.code == 0 and d.running() == "2026.12.1" and d.forbidden == [], ctx.ui.text
+
+
+def test_the_8_inch_display_is_not_asked_about_the_10_inch_label(setup):
+    ctx = setup(Display("stock"))
+    assert ctx.code == 0 and "X701" not in ctx.ui.text
+
+
+def test_other_commands_do_not_ask_the_label(setup):
+    ctx = setup(ten("stock"), command="wifi")
+    assert ctx.code == 1 and "Nothing was changed" in ctx.ui.text and not ctx.ui.asked

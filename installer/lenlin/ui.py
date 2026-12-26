@@ -41,8 +41,8 @@ _BOLD, _PURPLE, _TITLE, _YELLOW, _RED, _CYAN, _NOW, _DIM, _RESET = (
     "\x1b[1;38;5;80m", "\x1b[38;5;248m", "\x1b[0m")    # "dim" is a light grey: the terminal's own dim is unreadable on black
 _LINK = "\x1b[4;38;5;80m"
 CLEAR = "\x1b[H\x1b[2J\x1b[3J"     # the screen and the scrollback: no banner or old screens above
-TITLE = "Lenovo Smart Display 8 {to} LineageOS"
-DEVICE = "Lenovo Smart Display 8"
+TITLE = "Lenovo Smart Display {to} LineageOS"
+DEVICE = "Lenovo Smart Display"
 # Bold, always, wherever they're asked for: buttons and keys, and what the person does with the
 # power plug (one rule here, so no message can miss it). Anything else to stand out, such as the
 # mode and the time a box waits for, is marked **like this** in the message itself.

@@ -1,6 +1,6 @@
-"""lenlin: put LineageOS on a Lenovo Smart Display 8, step by step."""
+"""lenlin: put LineageOS on a Lenovo Smart Display 8 or 10, step by step."""
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 REPO = "TRusselo/lineageos-lenovo-smart-display-kiosk-satellite"
 DOCS_URL = f"https://github.com/{REPO}/blob/main/docs/installer"

@@ -8,7 +8,7 @@ from lenlin.downloads import fetch, load_manifest, platform_entry, require_free_
 from lenlin.edl import Edl
 from lenlin.engine import Step, Stop, Trouble
 from lenlin.flash import FirstStartStep, InstallStep
-from lenlin.identity import check_fastboot, prop, running
+from lenlin.identity import check_fastboot, confirm_label, prop, running
 from lenlin.modes import EDL_PROMPT, PLUG_IN, Mode, wait_for_mode
 from lenlin.runner import Tools, platform_arch, platform_id
 from lenlin.settings import SaveSettingsStep, page
@@ -92,6 +92,8 @@ REINSTALL = ("This display already runs LineageOS. Press Enter to keep it as it 
 def ask_all(ctx, args) -> dict:
     """Every question, before anything is downloaded or changed."""
     ui, start = ctx.ui, ctx.state["start"]
+    if start == "stock":
+        confirm_label(ctx)
     answers = dict(ctx.state.get("answers") or {})
     ui.title("A few questions first")
     tablet = args.no_kiosk
@@ -110,9 +112,10 @@ def ask_all(ctx, args) -> dict:
             tablet = android.getprop(ctx, "persist.echo.ks_install") == "0"
     else:
         answers["install"] = True
-        if start == "first" and ctx.state.get("screen") == 10:
+        if 10 in (ctx.state.get("screen"), ctx.state.get("inches")):
             ui.alert("This is a 10-inch display. LineageOS runs on one, but nobody has used this tool yet to go there from "
-                     "the earlier project's system. Please say how it went: " + ISSUES_URL)
+                     + ("Lenovo's own" if start == "stock" else "the earlier project's")
+                     + " system. Please say how it went: " + ISSUES_URL)
     answers["tablet"] = tablet
     if answers["install"] and not (start == "lineage" and not ctx.state.get("unreachable")):
         ui.alert("Installing LineageOS erases everything on the display.")

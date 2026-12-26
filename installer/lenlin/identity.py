@@ -1,7 +1,7 @@
-"""Only a Lenovo Smart Display 8 (SD-8501F, "amber") gets past here, and a 10" one with one of our systems.
+"""Only a Lenovo Smart Display 8 (SD-8501F, "amber") or 10 (SD-X701B, "blueberry") gets past here.
 
-The 10" display has the same product name in fastboot. The two are told apart
-by a hardware ID there, and by the screen's size once a system runs.
+Both have the same product name in fastboot. They are told apart by a hardware
+ID there, and by the screen's size once a system runs.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def value(out: str, key: str) -> str:
 
 
 def check_fastboot(ctx, serial) -> Fastboot:
-    """Stop for anything that is not the 8" display, or the 10" one with one of our systems."""
+    """Stop for anything that is not the 8" or the 10" display."""
     product = value(getvar(ctx, serial, "product"), "product")
     vboot = getvar(ctx, serial, "at-vboot-state")
     if product != PRODUCT:
@@ -59,7 +59,7 @@ def check_fastboot(ctx, serial) -> Fastboot:
             if ctx.state.get("table_written") else f"For other displays, see {OLD_PROJECT}. Nothing was changed."))
     if not found and not ctx.answer("is_8_inch") and ctx.state.get("start") not in ("first", "lineage"):
         ctx.ui.say("This display does not say which model it is. Look at the label under it: the 8-inch one is SD-8501F. "
-                   "The 10-inch one (SD-X701B) can only be updated from LineageOS or the earlier project's system.")
+                   "A 10-inch one that does not say it cannot be installed from Lenovo's system yet.")
         if not choose(ctx.ui, "Type 8501 if the label says SD-8501F, or press Enter to stop: ", "8501"):
             raise Stop("Stopped. Nothing was changed.")
         ctx.state.setdefault("answers", {})["is_8_inch"] = True
@@ -72,15 +72,24 @@ def check_fastboot(ctx, serial) -> Fastboot:
     if start == "first" and found and HARDWARE_IDS[found] != ctx.state.get("screen", 8):
         raise Stop("This display's screen does not belong to its model, so it is not one this tool knows. "
                    f"Nothing was changed. Please report it: {ISSUES_URL}")
-    # An unlocked 10" with no known system yet is started once to see which it has: only ours go on.
-    if HARDWARE_IDS.get(found) == 10 and start not in ("first", "lineage") and (start or locked != "0"):
-        raise Stop("This is the 10-inch display (SD-X701B). The installer can only take it from LineageOS or from the "
-                   "earlier project's system, not from Lenovo's own yet. If it runs one of those: start it, connect it "
-                   f"and run this again. Otherwise, install the earlier project first: {OLD_PROJECT}. Nothing was changed.")
+    ctx.state["inches"] = HARDWARE_IDS.get(found)
+    if start == "stock":
+        confirm_label(ctx)
     return Fastboot(
         current=value(getvar(ctx, serial, "current-slot"), "current-slot").lstrip("_") or "a",
         successful={s: value(getvar(ctx, serial, f"slot-successful:{s}"), f"slot-successful:{s}") == "yes" for s in "ab"},
         locked=None if locked == "" else locked == "1", old_bootloader=old)
+
+
+def confirm_label(ctx) -> None:
+    """Lenovo's system does not tell the screen's size, and that other 10" board may have the same ID."""
+    if ctx.state.get("inches") != 10 or ctx.answer("is_10_inch"):
+        return
+    ctx.ui.say("This looks like the 10-inch display. Look at the label on it: the tool knows the SD-X701 (SD-X701B or "
+               "SD-X701F). The SD-X501F (M10) is another one, and nobody has tried it.")
+    if not choose(ctx.ui, "Type X701 if the label says SD-X701, or press Enter to stop: ", "x701"):
+        raise Stop("Stopped. Nothing was changed.")
+    ctx.state.setdefault("answers", {})["is_10_inch"] = True
 
 
 def partition_size(ctx, serial, name) -> int | None:

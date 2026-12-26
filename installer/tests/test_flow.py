@@ -158,13 +158,6 @@ def test_ten_inch_and_other_devices_are_refused(setup):
 TEN_INCH = "d297f657599cca07f365a13dfa8d3ec6"
 
 
-def test_the_ten_inch_is_not_taken_from_lenovos_system(setup):
-    d = Display("stock")
-    d.hash = TEN_INCH
-    ctx = setup(d)
-    assert ctx.code == 1 and "not from Lenovo's own yet" in ctx.ui.text and writes(ctx) == []
-
-
 def test_the_ten_inch_in_fastboot_is_started_to_see_what_it_runs(setup):
     d = Display("lineage", layout="userdata at the end", chip=7634944, swapped=True)
     d.hash = TEN_INCH

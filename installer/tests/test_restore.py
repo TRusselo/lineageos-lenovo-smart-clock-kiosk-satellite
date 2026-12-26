@@ -273,3 +273,11 @@ def test_another_model_gets_its_own_system_back_too(setup, copy):
     d = repartitioned()
     d.hash = "the 10-inch one"
     is_stock(setup(d, YES, command="restore"), d)
+
+
+@pytest.mark.parametrize("slot", "ab")
+def test_a_10_inch_display_gets_lenovos_system_back(setup, copy, slot):
+    copy(layout=END, swapped=True, active=slot)
+    d = repartitioned(layout=END, slot=slot, chip=7634944, swapped=True)
+    d.hash = "d297f657599cca07f365a13dfa8d3ec6"
+    is_stock(setup(d, YES, command="restore"), d, slot)

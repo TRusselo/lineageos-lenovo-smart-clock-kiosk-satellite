@@ -32,7 +32,7 @@ The partition table can stay as it is. [Repartitioning](docs/lenovo-smart-displa
 
 ## Installing
 
-**[Use the installer](docs/installer/GUIDE.md).** It takes a display from Lenovo's own system or from the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk) to LineageOS in about 20 minutes, from Windows, a Mac or Linux. It is for the 8" (SD-8501F). The 10" (SD-X701B) it takes from the earlier project's system, which is new and not tried on a real display yet, but not from Lenovo's own.
+**[Use the installer](docs/installer/GUIDE.md).** It takes a display from Lenovo's own system or from the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk) to LineageOS in about 20 minutes, from Windows, a Mac or Linux. It is for the 8" (SD-8501F) and the 10" (SD-X701B). Installing with it on a 10" is new and not tried on a real display yet.
 
 `lenlin restore` [goes back to Lenovo's own system](docs/installer/GUIDE.md#going-back-to-lenovos-system), from the copy the installer offers to make first. It is new and has not been tried on a real display yet.
 

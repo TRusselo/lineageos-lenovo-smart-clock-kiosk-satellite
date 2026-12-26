@@ -1,4 +1,4 @@
-"""lenlin: put LineageOS on a Lenovo Smart Display 8."""
+"""lenlin: put LineageOS on a Lenovo Smart Display 8 or 10."""
 from __future__ import annotations
 
 import argparse
@@ -87,8 +87,8 @@ def setup(ctx, args) -> int:
     else:
         done = []
         ctx.ui.title("Welcome")
-        ctx.ui.say("This puts LineageOS on a Lenovo Smart Display 8. It takes about 20 minutes and tells you each time it "
-                   f"needs you at the display.\nIt works in {ctx.paths.root}.")
+        ctx.ui.say("This puts LineageOS on a Lenovo Smart Display 8 or 10. It takes about 20 minutes and tells you each "
+                   f"time it needs you at the display.\nIt works in {ctx.paths.root}.")
     if not attempt(plan.ToolsStep(), ctx) or not attempt(plan.FindStep(), ctx):
         return 1
     if not done:
