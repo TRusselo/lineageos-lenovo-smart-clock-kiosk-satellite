@@ -28,7 +28,8 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "installer"))
-from lenlin.table import LAYOUTS, SECTOR, MB, TABLE, Refused, is_done, new_table, read_table  # noqa: E402,F401
+from lenlin.table import (  # noqa: E402,F401
+    LAYOUTS, MB, SECTOR, SPARE, TABLE, Refused, is_done, new_table, read_table, spare_sector)
 
 IMAGES = {"vbmeta": "vbmeta_b", "boot": "boot_b", "vendor": "vendor_b", "product": "oem_b", "system": "system_b"}
 DISK = "/dev/block/mmcblk0"
@@ -73,12 +74,20 @@ class Display:
         sectors = int(self.shell("cat /sys/block/mmcblk0/size"))
         with tempfile.TemporaryDirectory() as folder:
             copy = Path(folder) / "table"
-            self.shell(f"cd /data/local/tmp && dd if={DISK} of=table bs=512 count=34 2>/dev/null && "
-                       f"dd if={DISK} of=table bs=512 skip={sectors - 33} seek=34 count=33 conv=notrunc 2>/dev/null")
-            run(*self.adb, "pull", "/data/local/tmp/table", str(copy))
-            self.shell("rm /data/local/tmp/table")
-            data = copy.read_bytes()
-        return data[:TABLE], data[TABLE:]
+
+            def part(first: int, count: int) -> bytes:
+                self.shell(f"dd if={DISK} of=/data/local/tmp/table bs=512 skip={first} count={count} 2>/dev/null")
+                run(*self.adb, "pull", "/data/local/tmp/table", str(copy))
+                self.shell("rm /data/local/tmp/table")
+                return copy.read_bytes()
+            main = part(0, TABLE // SECTOR)
+            return main, part(spare_sector(main, sectors), SPARE // SECTOR)
+
+    def has(self, main: bytes, spare: bytes) -> bool:
+        try:
+            return self.read() == (main, spare)
+        except Refused:
+            return False
 
     def put(self, data: bytes, sector: int) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -122,14 +131,14 @@ def write(display: Display, image: Path, main: bytes, spare: bytes) -> None:
         print("\nThis ERASES user storage: Kiosk Satellite, its settings and all files. It cannot be undone.")
         if input("Type ERASE to go on: ") != "ERASE":
             raise Refused("nothing was written")
-        end = int(display.shell("cat /sys/block/mmcblk0/size")) - 33
+        end = spare_sector(main, int(display.shell("cat /sys/block/mmcblk0/size")))
         # The second copy first: until the first one is written, the display still starts as before.
         display.put(new_spare, end)
         display.put(new_main, 0)
-        if display.read() != (new_main, new_spare):
+        if not display.has(new_main, new_spare):
             display.put(main, 0)
             display.put(spare, end)
-            same = display.read() == (main, spare)
+            same = display.has(main, spare)
             raise Refused("the new table did not read back right. " + (
                 "The old one is back; nothing changed." if same
                 else "The old one did not either. DO NOT restart the display."))

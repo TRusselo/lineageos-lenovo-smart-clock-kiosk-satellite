@@ -43,7 +43,7 @@ class Stuck(BaseException):
 
 
 class Display:
-    def __init__(self, system="stock", *, slot="a", layout="userdata in the middle", release="2026.12.1"):
+    def __init__(self, system="stock", *, slot="a", layout="userdata in the middle", chip=None, release="2026.12.1"):
         self.now = 1000.0
         self.system = system
         self.active = slot
@@ -56,7 +56,9 @@ class Display:
         self.locked = system == "stock"
         self.bootloader = "2021"
         self.hash = "802e273eca8ccaaa69b1623f96cd7e11"
-        self.table = list(make(table.LAYOUTS[layout].old))
+        self.table = list(make(table.LAYOUTS[layout].old, spare_flags=not chip))
+        self.chip = chip or DISK            # some storage chips are bigger than the table says
+        self.tail = make([("old", 40, 99)], self.chip)[1]      # with a table of the chip's maker at their end
         self.files: dict = {}
         self.props: dict = {}
         self.wifi = None if system == "stock" else "HomeNet"
@@ -236,11 +238,11 @@ class Display:
         if c.startswith("bootctl"):
             return "rc=0"
         if c == "cat /sys/block/mmcblk0/size":
-            return str(DISK)
+            return str(self.chip)
         if c.startswith("sync; echo 3"):
             return ""
-        if "of=/data/local/tmp/lenlin-table" in c:
-            self.files["/data/local/tmp/lenlin-table"] = b"".join(self.table)
+        if m := re.search(r"of=/data/local/tmp/lenlin-table bs=512 skip=(\d+) count=(\d+)", c):
+            self.files["/data/local/tmp/lenlin-table"] = self.sectors(int(m[1]), int(m[2]))
             return ""
         if m := re.match(r"dd if=(\S+) of=/dev/block/mmcblk0 bs=512 seek=(\d+)", c):
             self.write(self.files[m[1]], int(m[2]))
@@ -266,6 +268,16 @@ class Display:
         if c.startswith(("echo_service time", "am start", "device_config", "chmod", "rm ", "mkdir")):
             return ""
         raise AssertionError(f"the pretend display does not know: {c}")
+
+    def sectors(self, first, count):
+        if first == 0:
+            data = self.table[0]
+        elif first == DISK - SECTORS_SPARE:
+            data = self.table[1]
+        else:
+            assert first == self.chip - SECTORS_SPARE, f"read at {first}"
+            data = self.tail
+        return data[:count * 512]
 
     def write(self, data, sector):
         if sector == 0:
@@ -426,7 +438,11 @@ class Person:
                 self.display.plugged = False
             self.display.phone = False
 
-    keep = alert = ok = title = intro = status = say
+    keep = alert = title = intro = status = say
+
+    def ok(self, text):
+        self.finished = getattr(self, "finished", []) + [text]
+        self.say(text)
 
     def clear_status(self):
         pass

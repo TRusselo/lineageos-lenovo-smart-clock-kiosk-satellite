@@ -132,8 +132,8 @@ class InstallStep(Step):
     def __init__(self, name=None, title=None):
         self.name, self.title = name or self.name, title or self.title
 
-    def done(self, ctx) -> bool:
-        # The second round, for a repartitioning that turned out not to be needed.
+    def skipped(self, ctx) -> bool:
+        # The second round, for a repartitioning that did not happen.
         return self.name in ("reinstall", "restart") and bool(ctx.state.get("table_skipped"))
 
     def run(self, ctx) -> None:
@@ -150,8 +150,8 @@ class FirstStartStep(Step):
     def __init__(self, name=None, title=None):
         self.name, self.title = name or self.name, title or self.title
 
-    def done(self, ctx) -> bool:
-        # The second round, for a repartitioning that turned out not to be needed.
+    def skipped(self, ctx) -> bool:
+        # The second round, for a repartitioning that did not happen.
         return self.name in ("reinstall", "restart") and bool(ctx.state.get("table_skipped"))
 
     def run(self, ctx) -> None:

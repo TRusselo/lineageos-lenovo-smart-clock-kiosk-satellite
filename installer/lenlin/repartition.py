@@ -25,16 +25,28 @@ EXPLAIN = ("Optional: more space. Half of the display's storage is kept for a se
 def read(ctx) -> tuple:
     """Both copies of the table, from the disk and not from memory."""
     shell(ctx, "sync; echo 3 > /proc/sys/vm/drop_caches")
-    spare = int(shell(ctx, "cat /sys/block/mmcblk0/size")) - 33
-    shell(ctx, f"dd if={DISK} of={TMP} bs=512 count=34 2>/dev/null && "
-               f"dd if={DISK} of={TMP} bs=512 skip={spare} seek=34 count=33 conv=notrunc 2>/dev/null")
+    disk = int(shell(ctx, "cat /sys/block/mmcblk0/size"))
+    main = _sectors(ctx, 0, table.TABLE // table.SECTOR)
+    at = table.spare_sector(main, disk)
+    return main, _sectors(ctx, at, table.SPARE // table.SECTOR), at
+
+
+def _sectors(ctx, first: int, count: int) -> bytes:
+    shell(ctx, f"dd if={DISK} of={TMP} bs=512 skip={first} count={count} 2>/dev/null")
     copy = ctx.paths.table / "read"
     copy.parent.mkdir(parents=True, exist_ok=True)
     adb(ctx, "pull", TMP, copy)
     shell(ctx, f"rm {TMP}")
     data = copy.read_bytes()
     copy.unlink()
-    return data[:table.TABLE], data[table.TABLE:], spare
+    return data
+
+
+def _is_there(ctx, main: bytes, spare: bytes) -> bool:
+    try:
+        return read(ctx)[:2] == (main, spare)
+    except table.Refused:
+        return False
 
 
 def put(ctx, file: Path, sector: int) -> None:
@@ -73,6 +85,9 @@ class RepartitionStep(Step):
     def done(self, ctx) -> bool:
         return ctx.state.get("table_written") == "yes"
 
+    def skipped(self, ctx) -> bool:
+        return bool(ctx.state.get("table_refused"))
+
     def run(self, ctx) -> None:
         begun = ctx.state.get("table_written") == "begun"
         if begun:
@@ -81,9 +96,9 @@ class RepartitionStep(Step):
                 written(ctx) if how else repair(ctx)
                 return
         ready(ctx)
-        main, spare, sector = read(ctx)
         slot = shell(ctx, "getprop ro.boot.slot_suffix").lstrip("_")
         try:
+            main, spare, sector = read(ctx)
             if table.is_done(main, spare):
                 if not begun:
                     ctx.ui.say("This display already has the new partitions.")
@@ -92,8 +107,8 @@ class RepartitionStep(Step):
                 return
             new_main, new_spare = table.new_table(main, spare, slot)
         except table.Refused as e:
-            ctx.ui.keep(f"The partitions stay as they are: {e}. LineageOS works the same without this step.")
-            ctx.state["table_skipped"] = True
+            ctx.ui.keep(f"**The partitions were not changed:** {e}. LineageOS works the same without this step.")
+            ctx.state["table_skipped"], ctx.state["table_refused"] = True, str(e)
             return
         f = files(ctx)
         for name, data in zip(f, (main, spare, new_main, new_spare)):
@@ -107,7 +122,7 @@ class RepartitionStep(Step):
             # The second copy first: until the first one is written, the display starts as before.
             put(ctx, f["new-spare"], sector)
             put(ctx, f["new-main"], 0)
-            good = read(ctx)[:2] == (new_main, new_spare)
+            good = _is_there(ctx, new_main, new_spare)
             if not good:
                 put(ctx, f["old-main"], 0)
                 put(ctx, f["old-spare"], sector)

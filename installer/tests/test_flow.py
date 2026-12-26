@@ -245,6 +245,32 @@ def test_repartitioning(setup, slot, layout):
     assert len(writes(ctx)) == 14
 
 
+def test_repartitioning_a_chip_bigger_than_its_table(setup):
+    """The kitchen display: the second copy is where the first one says, not at the end of the chip."""
+    from lenlin import table
+    d = Display("stock", layout="userdata at the end", chip=7634944)
+    tail = d.tail
+    ctx = setup(d, {"Type repartition": "repartition"})
+    finished(ctx, d)
+    assert table.is_done(*d.table) == "a" and d.tail == tail and len(writes(ctx)) == 14
+
+
+def test_partitions_that_stay_are_not_ticked_off(setup):
+    from lenlin import table
+    from tests.gpt import make
+    d = Display("first")
+    d.table = list(make([(n, f, l + 8 if n == "limits" else l)
+                         for n, f, l in table.LAYOUTS["userdata in the middle"].old]))
+    ctx = setup(d, {"Type repartition": "repartition"})
+    finished(ctx, d)
+    for title in ("Give LineageOS the other system's space", "Install LineageOS in the new space",
+                  "Start LineageOS from the new space"):
+        assert f"Skipped: {title}." in ctx.ui.text and title not in ctx.ui.finished
+    assert "Already done" not in ctx.ui.text
+    after = ctx.ui.text[ctx.ui.text.index("Good to know"):]
+    assert "The partitions were not changed" in after and "not in a layout this tool knows" in after
+
+
 def test_repartitioning_a_done_display_installs_once(setup):
     from lenlin import table
     d = Display("lineage", slot="b")

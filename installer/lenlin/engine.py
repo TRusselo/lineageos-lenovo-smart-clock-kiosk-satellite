@@ -24,7 +24,7 @@ from lenlin.runner import CommandFailed
 
 TRIES = 3
 # What a rerun needs. The Wi-Fi password is never here: it is asked again.
-SAVED = ("serial", "start", "slot", "answers", "release", "written", "installed", "starts", "table_skipped", "table_written", "unlocked", "address")
+SAVED = ("serial", "start", "slot", "answers", "release", "written", "installed", "starts", "table_skipped", "table_refused", "table_written", "unlocked", "address")
 
 
 @dataclass
@@ -64,6 +64,10 @@ class Step:
 
     def done(self, ctx: Context) -> bool:
         """True when the display already has this step's result."""
+        return False
+
+    def skipped(self, ctx: Context) -> bool:
+        """True when this step is left out, or left the display as it was."""
         return False
 
     def run(self, ctx: Context) -> None:
@@ -140,7 +144,9 @@ def attempt(step: Step, ctx: Context) -> bool:
     from lenlin import report
     for number in range(1, TRIES + 1):
         try:
-            if step.done(ctx):
+            if step.skipped(ctx):
+                pass
+            elif step.done(ctx):
                 ctx.ui.say(f"Already done: {step.title}.")
             else:
                 step.run(ctx)
@@ -182,19 +188,25 @@ def run_steps(steps: list, ctx: Context, done: list | None = None) -> bool:
     done = list(done or [])
     titles = [s.title for s in steps]
 
-    def numbers():
-        return {i for i, s in enumerate(steps, 1) if s.name in done}
+    def marks():
+        """The numbers of the finished steps, and of those that were left out."""
+        past = {i: s for i, s in enumerate(steps, 1) if s.name in done}
+        left_out = {i for i, s in past.items() if s.skipped(ctx)}
+        return set(past) - left_out, left_out
 
     for number, step in enumerate(steps, 1):
         if step.name in done:
             continue
-        ctx.ui.screen(titles, number, numbers())
+        ctx.ui.screen(titles, number, *marks())
         if not attempt(step, ctx):
             return False
         done.append(step.name)
         save(ctx, done)
-        ctx.ui.ok(step.title)
-    ctx.ui.screen(titles, len(steps) + 1, numbers())
+        if step.skipped(ctx):
+            ctx.ui.say(f"Skipped: {step.title}.")
+        else:
+            ctx.ui.ok(step.title)
+    ctx.ui.screen(titles, len(steps) + 1, *marks())
     for closing in ctx.after:
         closing()
     return True

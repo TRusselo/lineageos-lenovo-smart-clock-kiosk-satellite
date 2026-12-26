@@ -1,35 +1,27 @@
 #!/usr/bin/env python3
 """The new partition table keeps everything that is not the system or user storage."""
 import importlib
+import importlib.util
 import struct
 import sys
 import tempfile
 import unittest
 import zipfile
-import zlib
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 parts = importlib.import_module("repartition-amber")
+spec = importlib.util.spec_from_file_location("gpt", Path(__file__).resolve().parent.parent / "installer/tests/gpt.py")
+gpt = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gpt)
 
 DISK = 7405568
 OURS = {"system_a", "system_b", "vendor_a", "vendor_b", "oem_a", "oem_b", "vbmeta_a", "vbmeta_b", "userdata"}
 
 
-def table(layout, disk=DISK):
-    """Both copies of a partition table, as a display has them, with IDs of our own."""
-    entries = b""
-    for number, (name, first, last) in enumerate(layout, 1):
-        entries += (bytes([number]) * 16 + bytes([200, number]) * 8 + struct.pack("<QQQ", first, last, number << 48)
-                    + name.encode("utf-16le").ljust(72, b"\0"))
-    entries = entries.ljust(128 * 128, b"\0")
-
-    def header(mine, other, where):
-        head = struct.pack("<8sIIIIQQQQ16sQIII", b"EFI PART", 0x10000, 92, 0, 0, mine, other, 34, disk - 34,
-                           b"D" * 16, where, 128, 128, zlib.crc32(entries))
-        return (head[:16] + struct.pack("<I", zlib.crc32(head)) + head[20:]).ljust(512, b"\0")
-    return (b"\0" * 510 + b"\x55\xaa" + header(1, disk - 1, 2) + entries, entries + header(disk - 1, 1, disk - 33))
+def table(layout, **how):
+    return gpt.make(layout, **how)
 
 
 class NewTable(unittest.TestCase):
@@ -77,6 +69,32 @@ class NewTable(unittest.TestCase):
             with self.assertRaises(parts.Refused):
                 parts.new_table(*bad, "b")
 
+    def test_flags_may_be_missing_in_the_second_copy(self):
+        """The bootloader keeps its slot flags in the first copy only."""
+        for layout in parts.LAYOUTS.values():
+            both = table(layout.old, spare_flags=False)
+            new_main, new_spare = parts.new_table(*both, "a")
+            self.assertEqual(new_main, parts.new_table(*table(layout.old), "a")[0])
+            self.assertEqual(new_main[1024:], new_spare[:-512])
+            self.assertEqual(parts.is_done(new_main, new_spare), "a")
+
+    def test_other_differences_between_the_copies_are_refused(self):
+        old = parts.LAYOUTS["userdata at the end"].old
+        main, _ = table(old)
+        renamed = [("other" if n == "misc" else n, f, l) for n, f, l in old]
+        for spare in (table(renamed)[1], table(old, disk=DISK + 2048)[1]):
+            with self.assertRaises(parts.Refused):
+                parts.new_table(main, spare, "b")
+
+    def test_the_second_copy_is_where_the_first_one_says(self):
+        main, _ = table(parts.LAYOUTS["userdata at the end"].old)
+        for chip in (DISK, 7634944):
+            self.assertEqual(parts.spare_sector(main, chip), DISK - 33)
+        inside = table(parts.LAYOUTS["userdata at the end"].old, disk=DISK - 4096)[0]
+        for bad, chip in ((main, DISK - 1), (inside, DISK), (bytes(len(main)), DISK), (main[:530] + b"x" + main[531:], DISK)):
+            with self.assertRaises(parts.Refused):
+                parts.spare_sector(bad, chip)
+
     def test_says_when_it_is_already_done(self):
         for _, (main, spare) in self.each():
             self.assertFalse(parts.is_done(main, spare))
@@ -98,12 +116,13 @@ class Fake(parts.Display):
         self.adb, self.fastboot = ["adb"], ["fastboot"]
 
     def shell(self, command):
-        return str(DISK)
+        return str(7634944)
 
     def read(self):
         return tuple(self.disk)
 
     def put(self, data, sector):
+        assert sector in (0, DISK - 33), sector
         self.writes += 1
         self.disk[sector != 0] = data[:-1] + b"?" if self.writes in self.broken else data
 

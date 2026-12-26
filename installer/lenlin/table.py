@@ -15,7 +15,7 @@ from typing import NamedTuple
 SECTOR = 512
 MB = 2048  # sectors
 TABLE = 34 * SECTOR  # the first copy, with the sector before it
-SPARE = 33 * SECTOR  # the second copy, at the end of the disk
+SPARE = 33 * SECTOR  # the second copy, with its header last
 
 
 class Refused(Exception):
@@ -92,20 +92,46 @@ LAYOUTS = {
 }
 
 
+def _check(head: bytes, entries: bytes) -> None:
+    size, crc = struct.unpack_from("<II", head, 12)
+    if head[:8] != b"EFI PART" or size != 92 or zlib.crc32(head[:16] + bytes(4) + head[20:size]) != crc:
+        raise Refused("a partition table header is damaged")
+    if struct.unpack_from("<III", head, 80) != (128, 128, zlib.crc32(entries)):
+        raise Refused("the partition table is damaged")
+
+
+def _no_flags(entries: bytes) -> bytes:
+    """Without the bootloader's flags for the slots. Some displays keep them in the first copy only."""
+    return b"".join(entries[at:at + 54] + bytes(2) + entries[at + 56:at + 128] for at in range(0, len(entries), 128))
+
+
+def spare_sector(main: bytes, disk: int) -> int:
+    """Where the second copy starts, on a disk of so many sectors. The first copy says it: some
+    displays have a bigger storage chip than their table was made for, with another table at its end."""
+    if len(main) != TABLE:
+        raise Refused("the partition table was not read whole")
+    head, entries = main[SECTOR:2 * SECTOR], main[2 * SECTOR:]
+    _check(head, entries)
+    mine, other = struct.unpack_from("<QQ", head, 24)
+    start = other - SPARE // SECTOR + 1
+    end = max(struct.unpack_from("<Q", entries, at + 40)[0] for at in range(0, len(entries), 128))
+    if mine != 1 or not end < start or other >= disk:
+        raise Refused("the partition table does not fit this disk")
+    return start
+
+
 def read_table(main: bytes, spare: bytes) -> list:
     """The partitions of a table whose two copies are whole and agree."""
     if len(main) != TABLE or len(spare) != SPARE:
         raise Refused("the partition table was not read whole")
     first, second = main[SECTOR:2 * SECTOR], spare[-SECTOR:]
     entries = main[2 * SECTOR:]
-    if entries != spare[:-SECTOR]:
+    _check(first, entries)
+    _check(second, spare[:-SECTOR])
+    # Each header names its own sector and the other's, then the disk.
+    here, there = struct.unpack_from("<QQ", first, 24), struct.unpack_from("<QQ", second, 24)
+    if here != there[::-1] or first[40:72] != second[40:72] or _no_flags(entries) != _no_flags(spare[:-SECTOR]):
         raise Refused("the two copies of the partition table differ")
-    for head in (first, second):
-        size, crc = struct.unpack_from("<II", head, 12)
-        if head[:8] != b"EFI PART" or size != 92 or zlib.crc32(head[:16] + bytes(4) + head[20:size]) != crc:
-            raise Refused("a partition table header is damaged")
-        if struct.unpack_from("<III", head, 80) != (128, 128, zlib.crc32(entries)):
-            raise Refused("the partition table is damaged")
     found = []
     for at in range(0, len(entries), 128):
         entry = entries[at:at + 128]

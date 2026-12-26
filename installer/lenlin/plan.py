@@ -193,6 +193,8 @@ class CheckStep(Step):
             raise Trouble("The display is not on Wi-Fi.", again=True)
         tablet = ctx.answer("tablet")
         lines = []
+        if refused := ctx.state.get("table_refused"):
+            lines.append(f"The partitions were not changed: {refused}. User storage stays at about 1 GB.")
         if not good:
             lines.append("The display has not marked this start as good yet. Leave it on for a few minutes.")
         if tablet:
