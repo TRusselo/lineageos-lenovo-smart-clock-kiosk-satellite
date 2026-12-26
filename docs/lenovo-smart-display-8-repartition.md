@@ -14,9 +14,11 @@ The display has 4 GB, split in two so that it can hold two systems. This system 
 
 The larger system partition is room for later releases.
 
+**The easy way is [the installer](installer/GUIDE.md).** Type `repartition` when it asks during the installation, or run `lenlin repartition` later on a display that already runs LineageOS. The steps below do the same by hand, for a display that runs from slot B.
+
 ## Before you start
 
-- **It erases user storage.** Kiosk Satellite, its settings and all files are gone, and you set the display up again.
+- **It erases user storage.** Kiosk Satellite, its settings and all files are gone, and you set the display up again. Export Kiosk Satellite's settings first, on its web page at `http://<the display's address>:2324`. That is also true when you repartition later.
 - **It removes Lenovo's system** from the display.
 - **A partition table that goes wrong can keep the display from reaching fastboot.** It then has to be repaired in Qualcomm's emergency mode (EDL). The script checks what it wrote and puts the old table back if it does not match, but do not unplug the display while it works.
 - An image from before 2026-12-25 does not fit: its product partition was 500 MB. The script checks this before it writes anything.

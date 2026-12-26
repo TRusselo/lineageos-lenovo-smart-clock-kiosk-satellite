@@ -61,6 +61,8 @@ It asks its questions first. For most of them, Enter is the right answer:
 | Fixed address | Automatic, from your router |
 | F-Droid, an app store with free and open apps | No app store |
 
+**You can also take the extra space later**, with `lenlin repartition` on a display that already runs LineageOS. That erases the display just like a first install, so it is easiest to choose it now, before you set anything up.
+
 A box marked **On the display** is your turn. It says which buttons to hold. The screen stays dark in fastboot and EDL mode, which is normal. A logo means the display started as usual: unplug it and try again.
 
 **Kiosk Satellite's settings.** If the display has Kiosk Satellite, the tool shows the address of its web page, `http://<the display's address>:2324`. Export your settings there before you go on, and import them on the same page at the end.
@@ -80,7 +82,7 @@ The commands below are typed in a terminal in the unzipped folder: `lenlin\lenli
 | Command | What it does |
 |---|---|
 | `lenlin wifi` | Another Wi-Fi network, or a fixed address |
-| `lenlin repartition` | [More space](../lenovo-smart-display-8-repartition.md). It installs LineageOS again and erases the display |
+| `lenlin repartition` | [More space](../lenovo-smart-display-8-repartition.md). It installs LineageOS again and **erases everything on the display**, so export Kiosk Satellite's settings first. It asks for Wi-Fi and F-Droid again |
 | `lenlin wakeword FOLDER` | Adds your own files for Amazon's wake words. None come with this project |
 | `lenlin status` | What the display says about itself |
 
