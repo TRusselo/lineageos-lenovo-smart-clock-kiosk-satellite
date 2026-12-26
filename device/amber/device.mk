@@ -4,10 +4,10 @@
 # copies device/amber/ to device/kiosk-satellite/amber in the tree.
 #
 
-# The network name EchoService gives the display: lenovo-display-8-ks and the
-# end of its serial.
+# The network name EchoService gives the display: lenovo-display-ks and the
+# end of its serial, the same on the 8" and the 10" display.
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
-    ro.echo.hostname=lenovo-display-8-ks
+    ro.echo.hostname=lenovo-display-ks
 
 # Media volume 8 of 15 on a fresh install, which Kiosk Satellite shows as 50%.
 PRODUCT_PROPERTY_OVERRIDES += \
