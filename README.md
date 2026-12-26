@@ -2,7 +2,7 @@
 
 LineageOS 18.1 (Android 11) with [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) for the Lenovo Smart Display 8 (SD-8501F, "amber").
 
-**Early days.** It runs on one display so far. See the known gaps in [CHANGELOG-amber.md](CHANGELOG-amber.md).
+**Early days.** It runs on two 8-inch displays and one 10-inch display (SD-X701B) so far. See the known gaps in [CHANGELOG-amber.md](CHANGELOG-amber.md).
 
 It is a port of the [LineageOS Echo Kiosk Satellite Edition](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite) by jxlarrea, by way of the [Echo Plus (2nd gen) port](https://github.com/TRusselo/lineageos-echo-plus-2-kiosk-satellite). The Echo files are still here so upstream's releases merge.
 
@@ -33,6 +33,8 @@ The partition table can stay as it is. [Repartitioning](docs/lenovo-smart-displa
 ## Installing
 
 **[Use the installer](docs/installer/GUIDE.md).** It takes a display from Lenovo's own system or from the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk) to LineageOS in about 20 minutes, from Windows, a Mac or Linux. It is for the 8" (SD-8501F). The 10" (SD-X701B) only once it already runs this system.
+
+`lenlin restore` [goes back to Lenovo's own system](docs/installer/GUIDE.md#going-back-to-lenovos-system), from the copy the installer offers to make first. It is new and has not been tried on a real display yet.
 
 ### By hand
 
