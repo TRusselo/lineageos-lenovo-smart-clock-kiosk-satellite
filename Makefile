@@ -1,4 +1,4 @@
-DEVICES := crown cronos checkers athena biscuit donut lidar amber
+DEVICES := crown cronos checkers athena biscuit donut radar cannoli lidar amber
 
 .PHONY: sync docker stage test check $(DEVICES)
 
@@ -37,3 +37,4 @@ test:
 	  tests/amber_buttons_test.c sources/device/lenovo/amber/buttons/buttons.c && out-test/amber_buttons_test
 	$(CC) -Wall -Werror -Isources/device/lenovo/amber/sensors -o out-test/amber_sensors_test \
 	  tests/amber_sensors_test.c sources/device/lenovo/amber/sensors/convert.c -lm && out-test/amber_sensors_test
+	bash tests/test-pryond.sh

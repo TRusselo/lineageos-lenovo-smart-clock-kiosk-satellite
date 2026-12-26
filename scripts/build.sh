@@ -70,6 +70,8 @@ device_name() {
     donut) echo "Echo Dot (3rd gen)" ;;
     lidar) echo "Echo Plus (2nd gen)" ;;
     amber) echo "Lenovo Smart Display 8" ;;
+    radar) echo "Echo (2nd gen)" ;;
+    cannoli) echo "Echo Dot (5th gen)" ;;
   esac
 }
 

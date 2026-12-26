@@ -1,5 +1,14 @@
 # Lenovo Smart Display 8 changelog
 
+## Unreleased
+
+### Updated
+- Everything in upstream's [crown-2026.12.8](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/releases/tag/crown-2026.12.8) that applies to the Lenovo Smart Display.
+
+### Fixed
+- 10-inch display: touch is no longer turned by 90 degrees. By [jbergler](https://github.com/jbergler).
+- The "Serial console enabled" notification no longer shows after every start. By [jbergler](https://github.com/jbergler).
+
 ## 2026.12.2 - 2026-12-26
 
 ### Added
