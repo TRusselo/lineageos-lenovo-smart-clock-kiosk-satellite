@@ -341,3 +341,7 @@ def test_the_dark_screen_is_explained_before_the_first_part(setup):
     lines = setup(Display("first")).ui.lines
     note = next(i for i, l in enumerate(lines) if "screen stays off" in l)
     assert note < next(i for i, l in enumerate(lines) if "Installing part 1" in l)
+
+
+def test_the_time_zone_is_named(setup):
+    assert "America/Toronto" in setup(Display("first")).ui.text

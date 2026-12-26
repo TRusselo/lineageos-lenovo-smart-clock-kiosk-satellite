@@ -260,6 +260,9 @@ class Display:
         if c == "pryond status":
             ok = "/data/pryon/lib/libpryon.so" in self.files
             return '{"event":"hello","available":%s,"missing":[]}' % ("true" if ok else "false")
+        if m := re.fullmatch(r"echo_service time sync \d+ '(.*)'", c):
+            self.props["persist.sys.timezone"] = m[1]
+            return ""
         if c.startswith(("echo_service time", "am start", "device_config", "chmod", "rm ", "mkdir")):
             return ""
         raise AssertionError(f"the pretend display does not know: {c}")

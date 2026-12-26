@@ -225,6 +225,10 @@ class NetworkStep(Step):
         zone = ctx.answer("zone")
         if zone:
             shell(ctx, f"echo_service time sync {int(time.time())} {quote(zone)}", check=False)
+            now_zone = getprop(ctx, "persist.sys.timezone")
+            if now_zone:
+                ctx.ui.keep(f"The clock is set. Time zone: {now_zone}, taken from this computer. To change it, open "
+                            "Settings > System > Date & time on the display.")
         ssid = ctx.answer("ssid")
         now, address = wifi(ctx)
         if not address or (ssid and now != ssid):
