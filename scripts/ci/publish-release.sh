@@ -13,6 +13,7 @@ out="$RELEASES/amber/$RELEASE"
 name="lineageos-lenovo-smart-display-kiosk-satellite-$RELEASE-amber.zip"
 (cd "$out" && sha256sum -c "$name.sha256")
 LIDAR_OTA_KEY="${LIDAR_OTA_KEY:-/keys/release-key.pem}" scripts/sign-release.sh "$out/$name"
+python3 scripts/list-amber-update.py "$out/$name" "$GITHUB_REPO" >"$out/updates.json"
 
 git fetch -q "$out/repo.bundle" HEAD
 commit="$(git rev-parse FETCH_HEAD)"

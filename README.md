@@ -75,6 +75,8 @@ adb shell twrp install /sdcard/update.zip
 adb reboot
 ```
 
+On a display without Kiosk Satellite (`adb shell setprop persist.echo.ks_install 0`, then a restart), LineageOS's Updater in Settings > System finds the same releases. It is off otherwise.
+
 ## Building
 
 `DEVICE=amber` works with the scripts in [docs/building.md](docs/building.md). `scripts/extract-amber-blobs.sh` downloads Lenovo's firmware and takes the files `blobs/amber/files.txt` lists. It also makes the recovery from the TWRP `blobs/amber/firmware.txt` names. Neither Lenovo's files nor TWRP are in this repository. `make check DEVICE=amber` checks the finished image.

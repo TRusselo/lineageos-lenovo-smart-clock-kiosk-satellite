@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the release zip of the Lenovo Smart Display 8 from the build's images.
 
-usage: scripts/pack-amber-update.py <images zip> <release> <zip to write>
+usage: scripts/pack-amber-update.py <images zip> <release> <system build.prop> <zip to write>
 
 One zip does for everything: TWRP and system updates install it
 (scripts/amber-update-binary.sh), and fastboot takes the images in it. Android
@@ -15,6 +15,7 @@ from pathlib import Path
 
 NAMES = ("system", "vendor", "product", "boot", "vbmeta")
 UPDATER = Path(__file__).resolve().parent / "amber-update-binary.sh"
+PROPS = ("ro.build.date.utc", "ro.lineage.build.version", "ro.lineage.releasetype")  # for list-amber-update.py
 SPARSE = 0xED26FF3A
 STEP = 1 << 20
 
@@ -61,14 +62,16 @@ def entry(name: str, mode: int = 0o644) -> zipfile.ZipInfo:
     return info
 
 
-def pack(images: Path, release: str, out: Path) -> None:
+def pack(images: Path, release: str, build: Path, out: Path) -> None:
     listed = []
+    prop = dict(line.split("=", 1) for line in build.read_text().splitlines() if "=" in line and line[0] != "#")
+    kept = "".join(f"{name}={prop[name]}\n" for name in PROPS)
     with zipfile.ZipFile(images) as source, zipfile.ZipFile(out, "w") as made:
         made.writestr(entry("META-INF/com/google/android/update-binary", 0o755), UPDATER.read_bytes())
         made.writestr(entry("META-INF/com/google/android/updater-script"), "# scripts/amber-update-binary.sh\n")
         made.writestr(entry("META-INF/com/android/metadata"), "ota-type=FILE\npre-device=amber\n")
         made.writestr(entry("META-INF/com/kiosk-satellite/release.prop"),
-                      f"ro.product.device=amber\nro.echo.release={release}\n")
+                      f"ro.product.device=amber\nro.echo.release={release}\n{kept}")
         for name in NAMES:
             digest, size = hashlib.sha256(), 0
             with source.open(f"{name}.img") as packed, made.open(entry(f"{name}.img"), "w") as image:
@@ -81,10 +84,10 @@ def pack(images: Path, release: str, out: Path) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         sys.exit(__doc__)
-    pack(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]))
-    print(f"{sys.argv[3]}: {Path(sys.argv[3]).stat().st_size / 1e6:.0f} MB")
+    pack(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]))
+    print(f"{sys.argv[4]}: {Path(sys.argv[4]).stat().st_size / 1e6:.0f} MB")
 
 
 if __name__ == "__main__":

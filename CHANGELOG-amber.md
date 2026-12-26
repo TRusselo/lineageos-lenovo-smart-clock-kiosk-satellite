@@ -11,6 +11,7 @@
 - Video decoding in hardware: H.264, HEVC, VP8, VP9, MPEG-2, MPEG-4 and H.263. 1080p plays smoothly.
 - TWRP as the recovery, on the screen with touch and over `adb`. A factory reset works through it ([docs/lenovo-smart-display-8-recovery.md](docs/lenovo-smart-display-8-recovery.md)).
 - System updates. The display finds new releases on GitHub, and you install them from Home Assistant or Kiosk Satellite. Your settings stay.
+- LineageOS's own Updater, in Settings > System, for a display without Kiosk Satellite. It is off while Kiosk Satellite is installed, which shows updates itself. Releases are signed for both.
 - An optional script that gives user storage and the system the space of Lenovo's system. The product partition is now 307 MB, so images fit both ways.
 
 ### Fixed

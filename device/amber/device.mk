@@ -12,3 +12,12 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
 # Media volume 8 of 15 on a fresh install, which Kiosk Satellite shows as 50%.
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.media_vol_default=8
+
+# LineageOS's own Updater, for a display without Kiosk Satellite
+# (common/init/ks-install.sh turns it on and off). It reads the list
+# scripts/list-amber-update.py makes for the newest release.
+PRODUCT_PACKAGES += \
+    KioskUpdater
+
+PRODUCT_PROPERTY_OVERRIDES += \
+    lineage.updater.uri=https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases/latest/download/updates.json

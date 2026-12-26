@@ -15,8 +15,13 @@
 #
 # --update installs the latest release over the one installed.
 # setprop persist.echo.ks_install 0 turns the boot run off.
+#
+# An image that also has LineageOS's Updater, as the Lenovo display's, has it
+# for people without Kiosk Satellite, which shows updates itself. So the same
+# switch turns the app on, and it is off otherwise.
 
 PKG=me.jxl.kiosk_satellite
+UPDATER=org.lineageos.updater
 RELEASES=https://api.github.com/repos/jxlarrea/kiosk-satellite/releases/latest
 CERTS=/system/etc/security/cacerts
 APK=/data/local/tmp/kiosk-satellite.apk
@@ -32,8 +37,10 @@ update=false
 [ "$1" = "--update" ] && update=true
 
 if ! $update && [ "$(getprop persist.echo.ks_install)" = "0" ] && [ "$(id -u)" = 0 ]; then
+    pm enable --user 0 "$UPDATER" >/dev/null 2>&1
     exit 0
 fi
+pm disable-user --user 0 "$UPDATER" >/dev/null 2>&1
 
 fresh=false
 pm path "$PKG" >/dev/null 2>&1 || fresh=true

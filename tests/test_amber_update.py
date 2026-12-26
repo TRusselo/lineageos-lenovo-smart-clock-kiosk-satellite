@@ -39,7 +39,9 @@ class Package(unittest.TestCase):
                 images.writestr(f"{name}.img", data)
             images.writestr("userdata.img", b"never")
         self.zip = self.dir / "update.zip"
-        pack.pack(self.dir / "img.zip", "2026.12.1", self.zip)
+        (self.dir / "build.prop").write_text("ro.build.date.utc=1798240921\nro.lineage.build.version=18.1\n"
+                                             "ro.lineage.releasetype=UNOFFICIAL\nro.other=1\n")
+        pack.pack(self.dir / "img.zip", "2026.12.1", self.dir / "build.prop", self.zip)
         # A display: a file for each partition, and the two programs that ask about them.
         self.slot = self.dir / "slot"
         self.slot.mkdir()
@@ -125,7 +127,10 @@ class Package(unittest.TestCase):
         names = dict(re.findall(r'String (METADATA|RELEASE_PROP|UPDATE_BINARY) = "([^"]+)"', SERVICE))
         with zipfile.ZipFile(self.zip) as made:
             self.assertIn("pre-device=amber\n", made.read(names["METADATA"]).decode())
-            self.assertIn("ro.echo.release=2026.12.1\n", made.read(names["RELEASE_PROP"]).decode())
+            release = made.read(names["RELEASE_PROP"]).decode()
+            self.assertIn("ro.echo.release=2026.12.1\n", release)
+            self.assertIn("ro.build.date.utc=1798240921\n", release)
+            self.assertNotIn("ro.other", release)
             self.assertIn(names["UPDATE_BINARY"], made.namelist())
             self.assertNotIn("userdata.img", made.namelist())
             self.assertEqual(hashlib.sha256(made.read("system.img")).digest(), hashlib.sha256(RAW["system"]).digest())
@@ -156,6 +161,90 @@ class Published(unittest.TestCase):
         # Another key: it signs, and then finds that the display would refuse it.
         self.assertNotIn("codename", done.stderr)
         self.assertNotEqual(done.returncode, 0)
+
+    def test_android_accepts_the_zip_too(self):
+        """RecoverySystem.verifyPackage: a signature over the whole zip, kept in its comment."""
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            key, cert, image = folder / "key.pem", folder / "cert.pem", folder / "x-amber.zip"
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=t", "-days", "9",
+                            "-keyout", key, "-out", cert], check=True, capture_output=True)
+            public = subprocess.run(["openssl", "x509", "-in", cert, "-pubkey", "-noout"], check=True, capture_output=True).stdout
+            (folder / "pub.pem").write_bytes(public)
+            with zipfile.ZipFile(image, "w") as made:
+                made.writestr("a", b"content")
+            for _ in range(2):  # a publish job that runs again must not sign twice
+                done = subprocess.run([ROOT / "scripts/sign-release.sh", image], capture_output=True, text=True,
+                                      env={**os.environ, "LIDAR_OTA_KEY": str(key), "OTA_PUBLIC": str(folder / "pub.pem"),
+                                           "OTA_CERT": str(cert)})
+                self.assertEqual(done.returncode, 0, done.stderr)
+            data = image.read_bytes()
+            start, magic, size = struct.unpack("<HHH", data[-6:])
+            self.assertEqual(magic, 0xFFFF)
+            end = len(data) - size - 22
+            self.assertEqual(data[end:end + 4], b"PK\5\6")
+            self.assertEqual(struct.unpack_from("<H", data, end + 20)[0], size)
+            self.assertNotIn(b"PK\5\6", data[end + 4:])
+            (folder / "cms").write_bytes(data[-start:-6])
+            (folder / "signed").write_bytes(data[:end + 20])
+            check = subprocess.run(["openssl", "cms", "-verify", "-binary", "-inform", "DER", "-in", folder / "cms", "-content",
+                                    folder / "signed", "-CAfile", cert, "-purpose", "any", "-out", "/dev/null"], capture_output=True, text=True)
+            self.assertEqual(check.returncode, 0, check.stderr)
+            with zipfile.ZipFile(image) as made:
+                self.assertIsNone(made.testzip())
+            self.assertEqual((folder / "x-amber.zip.sha256").read_text().split()[0], hashlib.sha256(data).hexdigest())
+
+    def test_the_image_trusts_the_release_certificate(self):
+        def modulus(*args):
+            return subprocess.run(["openssl", *args, "-noout"], capture_output=True, text=True, check=True).stdout
+        folder = ROOT / "common/ota"
+        cert = subprocess.run(["openssl", "x509", "-in", folder / "release-key.x509.pem", "-pubkey", "-noout"],
+                              capture_output=True, text=True, check=True).stdout
+        self.assertEqual(cert.split(), (folder / "release-key.pem").read_text().split())
+        patch = next((ROOT / "patches/amber/build/make").glob("*.patch")).read_text()
+        self.assertIn("+$(LOCAL_BUILT_MODULE): PRIVATE_CERT := $(OTA_CERTIFICATE)", patch)
+        self.assertIn("release-key.x509.pem", patch)
+
+    def test_the_list_for_lineage_updater(self):
+        lister = importlib.import_module("list-amber-update")
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / "x-R-amber.zip"
+            with zipfile.ZipFile(image, "w") as made:
+                made.writestr("META-INF/com/kiosk-satellite/release.prop", "ro.echo.release=2026.12.2\nro.build.date.utc=1798240921\n"
+                              "ro.lineage.build.version=18.1\nro.lineage.releasetype=UNOFFICIAL\n")
+            found = lister.listed(image, "o/r")
+            size = image.stat().st_size
+        self.assertEqual(found["response"], [{
+            "datetime": 1798240921, "filename": "x-R-amber.zip", "id": found["response"][0]["id"], "romtype": "UNOFFICIAL",
+            "size": size, "version": "18.1", "url": "https://github.com/o/r/releases/download/amber-2026.12.2/x-R-amber.zip"}])
+        self.assertRegex(found["response"][0]["id"], r"^[0-9a-f]{64}$")
+        device = (ROOT / "device/amber/device.mk").read_text()
+        self.assertIn("lineage.updater.uri=https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite"
+                      "/releases/latest/download/updates.json", device)
+        self.assertIn("updates.json", (ROOT / "scripts/ci/publish-release.sh").read_text())
+
+    def test_only_amber_gets_the_updater(self):
+        self.assertIn('"Updater",', (ROOT / "common/Android.bp").read_text())
+        patch = next((ROOT / "patches/amber/packages/apps/Updater").glob("*.patch")).read_text()
+        self.assertIn("+LOCAL_PACKAGE_NAME := KioskUpdater", patch)
+        self.assertIn("KioskUpdater", (ROOT / "device/amber/device.mk").read_text())
+
+    def test_the_updater_is_off_in_a_kiosk_and_on_in_a_tablet(self):
+        for switch, want in (("", "disable-user --user 0"), ("1", "disable-user --user 0"), ("0", "enable --user 0")):
+            with tempfile.TemporaryDirectory() as folder:
+                folder = Path(folder)
+                for name, text in (("getprop", f"echo {switch}"), ("id", "echo 0"), ("curl", "exit 1"), ("sleep", ":"),
+                                   ("pm", f'echo "$@" >>{folder}/pm.log; [ "$1" != path ] || [ "$2" != me.jxl.kiosk_satellite ]')):
+                    (folder / name).write_text(f"#!/bin/sh\n{text}\n")
+                    (folder / name).chmod(0o755)
+                subprocess.run(["sh", ROOT / "common/init/ks-install.sh"], capture_output=True,
+                               env={"PATH": f"{folder}:{os.environ['PATH']}"})
+                calls = (folder / "pm.log").read_text().splitlines()
+                self.assertIn(f"{want} org.lineageos.updater", calls)
+                if switch == "0":
+                    self.assertNotIn("path me.jxl.kiosk_satellite", calls)
+                else:  # before it waits for Wi-Fi
+                    self.assertLess(calls.index(f"{want} org.lineageos.updater"), len(calls))
 
     def test_both_projects_share_the_key(self):
         """The pipelines sign with one private key."""

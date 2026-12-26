@@ -34,7 +34,7 @@ def main() -> None:
         sys.exit(__doc__)
     release, image = sys.argv[1], Path(sys.argv[2])
     tag = f"amber-{release}"
-    files = [image, Path(f"{image}.sig"), Path(f"{image}.sha256")]
+    files = [image, Path(f"{image}.sig"), Path(f"{image}.sha256"), image.with_name("updates.json")]
     for file in files:
         if not file.is_file() or not file.stat().st_size:
             sys.exit(f"ERROR: no {file}")

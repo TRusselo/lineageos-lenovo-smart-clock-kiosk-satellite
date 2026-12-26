@@ -66,7 +66,8 @@ name="lineageos-lenovo-smart-display-kiosk-satellite-$release-amber.zip"
 rm -rf "$out"
 mkdir -p "$out"
 scripts/pack-amber-update.py \
-  "$(ls -t "$ECHO_WORKSPACE"/lineage-18.1/out/target/product/amber/lineage_amber-img-*.zip | head -n 1)" "$release" "$out/$name"
+  "$(ls -t "$ECHO_WORKSPACE"/lineage-18.1/out/target/product/amber/lineage_amber-img-*.zip | head -n 1)" "$release" \
+  "$ECHO_WORKSPACE/lineage-18.1/out/target/product/amber/system/build.prop" "$out/$name"
 (cd "$out" && sha256sum "$name" >"$name.sha256")
 git bundle create -q "$out/repo.bundle" HEAD
 python3 scripts/ci/next-release.py notes >"$out/notes.md"
