@@ -24,6 +24,6 @@ PRODUCT_MANUFACTURER := Lenovo
 PRODUCT_BRAND := google
 # (KS) shows in Home Assistant and on the router that the display runs this
 # image.
-PRODUCT_MODEL := Smart Display (KS)
+PRODUCT_MODEL := Smart Display 8 (KS)
 PRODUCT_CHARACTERISTICS := tablet,nosdcard
 PRODUCT_LOCALES := en_US
