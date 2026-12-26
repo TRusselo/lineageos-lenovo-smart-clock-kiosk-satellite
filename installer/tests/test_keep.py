@@ -31,6 +31,39 @@ def test_everything_is_kept(setup):
     assert len(copies(ctx)) == 1 and str(ctx.paths.data) in ctx.ui.text and "passwords" in ctx.ui.text
 
 
+def test_only_the_copy_stays_on_the_computer(setup):
+    """The text it travels as holds the same passwords."""
+    d = Display("lineage", **BIG)
+    ctx = more_space(setup, d)
+    finished(ctx, d)
+    assert [f.suffix for f in ctx.paths.data.iterdir()] == [".tar"]
+
+
+def test_a_copy_that_is_not_whole_says_how_much_there_is(setup, monkeypatch):
+    d = Display("lineage", **BIG)
+    whole = d.stream
+    monkeypatch.setattr(d, "stream", lambda args, save, feed, garbled: whole(args, save, feed, True))
+    ctx = more_space(setup, d)
+    assert "2 of 4 files" in ctx.ui.text and not (ctx.paths.data / "data.text").exists()
+
+
+def test_text_that_was_changed_on_the_way_is_not_a_copy(tmp_path):
+    from lenlin.keep import _from_text
+    (tmp_path / "t").write_bytes(b"QUJD\r\nREVG")
+    assert not _from_text(tmp_path / "t", tmp_path / "out")
+
+
+@pytest.mark.parametrize("size", [0, 1, 2, 3, (3 << 20) - 1, 3 << 20, (3 << 20) + 1])
+def test_every_size_travels_as_text_and_back(tmp_path, size):
+    import os
+    from lenlin.keep import _from_text, _to_text
+    a, b, c = (tmp_path / n for n in "abc")
+    a.write_bytes(os.urandom(size))
+    _to_text(a, b)
+    assert not set(b.read_bytes()) & set(b"\r\n\x1a")
+    assert _from_text(b, c) and c.read_bytes() == a.read_bytes()
+
+
 def test_a_fresh_start_is_still_possible(setup):
     d = Display("lineage", **BIG)
     ctx = more_space(setup, d, {"type erase": "erase"})

@@ -4,9 +4,12 @@ User storage is not encrypted, so it is copied to this computer as one file and 
 version of Android, or a newer one, on the same display. Nothing is erased before the copy is checked.
 Android itself is stopped meanwhile, so that nothing changes under the copy. When it does not start with
 the old data, the display gets a fresh start instead.
+
+It travels as text without line ends (base64): adb on Windows changes the line ends in what it carries.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import os
 import re
@@ -26,6 +29,10 @@ LIST = "/data/local/tmp/lenlin-list"
 FIND = (r"cd /data && find . \( -path ./user/0 -o -path ./dalvik-cache -o -path ./lost+found -o "
         rf"-path './local/tmp/lenlin*' -o -type s -o -type p \) -prune -o -print > {LIST} && wc -l < {LIST}")
 CLEAR = r"cd /data && find . -mindepth 1 -depth ! -path './user/0*' ! -path './lost+found*' -delete >/dev/null 2>&1; true"
+OUT = f"set -o pipefail; cd /data && tar -c --numeric-owner --no-recursion -T {LIST} | base64 -w 0"
+BACK = "set -o pipefail; umask 0; cd /data && base64 -d | tar -x --numeric-owner"
+CHECK = "set -o pipefail; base64 -d | sha256sum"
+CHUNK = 3 << 20         # each three bytes are four letters
 HOURS = 3 * 3600
 FAILED = "Your apps and settings could not be put back"
 
@@ -46,16 +53,32 @@ def _hash(path: Path) -> str:
     return h.hexdigest()
 
 
-def _whole(path: Path, count: int) -> bool:
-    """Every file on the list is in the copy, to the last byte."""
+def _to_text(path: Path, text: Path) -> None:
+    with open(path, "rb") as f, open(text, "wb") as t:
+        for chunk in iter(lambda: f.read(CHUNK), b""):
+            t.write(base64.b64encode(chunk))
+
+
+def _from_text(text: Path, path: Path) -> bool:
+    try:
+        with open(text, "rb") as t, open(path, "wb") as f:
+            for chunk in iter(lambda: t.read(CHUNK // 3 * 4), b""):
+                f.write(base64.b64decode(chunk, validate=True))
+        return True
+    except ValueError:
+        return False
+
+
+def _files(path: Path) -> int:
+    """How many files the copy has, or 0 when it ends too soon."""
     try:
         with tarfile.open(path, "r:") as t:
             found, end = 0, 0
             for entry in t:
                 found, end = found + 1, entry.offset_data + (entry.size if entry.isreg() else 0)
-        return found == count and path.stat().st_size >= end + 1024
+        return found if path.stat().st_size >= end + 1024 else 0
     except (tarfile.TarError, EOFError):
-        return False
+        return 0
 
 
 class KeepStep(Step):
@@ -72,26 +95,32 @@ class KeepStep(Step):
         folder = ctx.paths.data
         folder.mkdir(parents=True, exist_ok=True)
         os.chmod(folder, 0o700)
-        downloads.require_free_space(folder, size + (1 << 30))
-        part = folder / "data.part"
+        downloads.require_free_space(folder, size * 7 // 3 + (1 << 30))      # the copy, and the text it travels as
+        part, text = folder / "data.part", folder / "data.text"
+        try:
+            self._copy(ctx, size, part, text)
+        finally:
+            text.unlink(missing_ok=True)
+
+    def _copy(self, ctx, size: int, part: Path, text: Path) -> None:
         ctx.ui.say("The display's screen goes dark while its data is copied. That is normal.")
         try:
             android.shell(ctx, "stop")
             with ctx.ui.busy(f"Copying about {max(size >> 20, 1)} MB from the display"):
                 count = int(android.shell(ctx, FIND, timeout=300))
-                android.adb(ctx, "shell", "-T", f"cd /data && tar -c --numeric-owner --no-recursion -T {LIST}",
-                            timeout=HOURS, save=part)
+                android.adb(ctx, "shell", "-T", OUT, timeout=HOURS, save=text)
         finally:
             android.shell(ctx, "start", check=False)
-        if not _whole(part, count):
-            raise Trouble("The copy of your data is not whole. Nothing was erased.", again=True)
+        found = _files(part) if _from_text(text, part) else 0
+        if found != count:
+            raise Trouble(f"The copy of your data is not whole ({found} of {count} files). Nothing was erased.", again=True)
         mine = _hash(part)
         with ctx.ui.busy("Checking the copy, there and back"):
             android.ready(ctx)
-            there = android.adb(ctx, "shell", "-T", "sha256sum", timeout=HOURS, feed=part).out.split()
+            there = android.adb(ctx, "shell", "-T", CHECK, timeout=HOURS, feed=text).out.split()
         if there[:1] != [mine]:
             raise Trouble("The copy did not travel back to the display unchanged. Nothing was erased.", again=True)
-        copy = _free_name(folder)
+        copy = _free_name(part.parent)
         os.replace(part, copy)
         ctx.state["kept"] = {"file": copy.name, "sha256": mine}
         ctx.ui.keep("Your apps and settings are copied.")
@@ -132,11 +161,16 @@ class PutBackStep(Step):
         android.ready(ctx)
         self._note(ctx, "begun")
         ctx.ui.say("The display's screen goes dark while its data is put back. That is normal.")
-        android.shell(ctx, "stop")
-        with ctx.ui.busy("Putting your apps and settings back"):
-            android.shell(ctx, CLEAR, timeout=600)
-            android.adb(ctx, "shell", "-T", "umask 0; cd /data && tar -x --numeric-owner", timeout=HOURS, feed=copy)
-            android.shell(ctx, "restorecon -RDF /data; sync", check=False, timeout=600)
+        text = ctx.paths.data / "data.text"
+        try:
+            _to_text(copy, text)
+            android.shell(ctx, "stop")
+            with ctx.ui.busy("Putting your apps and settings back"):
+                android.shell(ctx, CLEAR, timeout=600)
+                android.adb(ctx, "shell", "-T", BACK, timeout=HOURS, feed=text)
+                android.shell(ctx, "restorecon -RDF /data; sync", check=False, timeout=600)
+        finally:
+            text.unlink(missing_ok=True)
         # From here on it is the owner's display again, also when this computer sees no more of it.
         self._note(ctx, "whole")
         android.adb(ctx, "reboot", check=False, timeout=30)

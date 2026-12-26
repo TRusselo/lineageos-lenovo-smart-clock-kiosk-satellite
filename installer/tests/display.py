@@ -4,9 +4,11 @@ Time is pretend too: ctx.sleep moves it, so a wait of three hours takes no time.
 """
 from __future__ import annotations
 
+import base64
 import contextlib
 import errno
 import hashlib
+import io
 import re
 import subprocess
 import tarfile
@@ -45,6 +47,7 @@ class Stuck(BaseException):
 
 
 MINE = ["./app", "./app/theirs.apk", "./data", "./data/settings.xml"]       # what a copy of user storage has
+LINES = b"a\nb\r\nc\x1ad"        # what the adb of Windows changes
 
 
 class Display:
@@ -223,21 +226,36 @@ class Display:
         return self.shell(" ".join(args[1:]))
 
     def stream(self, args, save, feed, garbled):
+        """Always through the adb of Windows, which takes the file for text: a line end becomes two bytes on the
+        way out and one on the way in, and Ctrl-Z ends the file."""
         self.adb([*args[:2], "shell", "id -u"])       # it has to be there
-        assert (self.stopped or args[4:] == ["sha256sum"]) and self.root and args[2:4] == ["shell", "-T"], args
+        assert args[2:4] == ["shell", "-T"] and len(args) == 5 and self.root, args
+        command = args[4]
+        assert self.stopped or "sha256sum" in command, args
+        assert "|" not in command or "set -o pipefail" in command, "a tar that failed goes unseen"
         if save:
             assert self.data == "the owner's", f"copies {self.data} data"
-            with tarfile.open(save, "w") as t:
+            tar = io.BytesIO()
+            with tarfile.open(fileobj=tar, mode="w") as t:
                 for name in MINE[:2] if garbled else MINE:
-                    t.addfile(tarfile.TarInfo(name))
-        elif args[4:] == ["sha256sum"]:
-            return hashlib.sha256(Path(feed).read_bytes() + b"\r" * getattr(self, "changes_streams", False)).hexdigest() + "  -"
-        else:
-            with tarfile.open(feed) as t:
-                assert t.getnames() == MINE
-            self.data = "the owner's"
-            if self.erased:
-                self.wifi, self.kiosk, self.owner, self.store, self.props = *self.saved[:4], dict(self.saved[4])
+                    entry = tarfile.TarInfo(name)
+                    entry.size = len(LINES)
+                    t.addfile(entry, io.BytesIO(LINES))
+            out = tar.getvalue()
+            if "| base64 -w 0" in command:
+                out = base64.b64encode(out)
+            Path(save).write_bytes(out.replace(b"\n", b"\r\n"))
+            return ""
+        data = Path(feed).read_bytes().split(b"\x1a")[0].replace(b"\r\n", b"\n")
+        if "base64 -d |" in command:
+            data = base64.b64decode(data, validate=True)
+        if "sha256sum" in command:
+            return hashlib.sha256(data + b"\r" * getattr(self, "changes_streams", False)).hexdigest() + "  -"
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            assert t.getnames() == MINE and all(t.extractfile(n).read() == LINES for n in MINE)
+        self.data = "the owner's"
+        if self.erased:
+            self.wifi, self.kiosk, self.owner, self.store, self.props = *self.saved[:4], dict(self.saved[4])
         return ""
 
     def shell(self, c):
