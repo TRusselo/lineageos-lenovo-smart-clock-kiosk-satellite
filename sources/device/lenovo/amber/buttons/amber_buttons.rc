@@ -1,5 +1,0 @@
-# The volume buttons (main.c). Root owns the pins in /sys/class/gpio.
-service vendor.amber_buttons /vendor/bin/amber_buttons
-    class main
-    user root
-    group root uhid

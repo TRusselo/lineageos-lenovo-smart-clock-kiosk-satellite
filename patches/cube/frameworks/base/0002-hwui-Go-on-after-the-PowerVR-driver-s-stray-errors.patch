@@ -1,0 +1,29 @@
+From 17a452a09a4a32ba838f65a22406bb7c083e2522 Mon Sep 17 00:00:00 2001
+From: Tristyn Russelo <1154815+TRusselo@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 16:56:52 -0600
+Subject: [PATCH] hwui: Go on after the PowerVR driver's stray errors
+
+The GE8300's driver from Android 8.1 sets GL_INVALID_ENUM after calls that
+worked. hwui's own checks abort the app at the first error they find.
+---
+ libs/hwui/Android.bp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/libs/hwui/Android.bp b/libs/hwui/Android.bp
+index aa842ff..87c212a 100755
+--- a/libs/hwui/Android.bp
++++ b/libs/hwui/Android.bp
+@@ -25,6 +25,10 @@ cc_defaults {
+         // GCC false-positives on this warning, and since we -Werror that's
+         // a problem
+         "-Wno-free-nonheap-object",
++
++        // The PowerVR driver of the Smart Clock leaves an error behind that
++        // means nothing. The checks would stop the app at it.
++        "-DDEBUG_OPENGL=0",
+     ],
+ 
+     include_dirs: [
+-- 
+2.98.0
+

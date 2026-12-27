@@ -1,0 +1,23 @@
+# Graphics
+/dev/pvrsrvkm             0666   root       root
+/dev/pvr_sync             0666   root       root
+/dev/dri/card0            0666   system     system
+/dev/ion                  0666   root       root
+/dev/sw_sync              0660   system     graphics
+/dev/mtk_disp_mgr         0660   system     graphics
+/dev/mtkfb_vsync          0660   system     graphics
+/dev/mtk_disp             0444   root       root
+/dev/m4u                  0444   root       root
+/dev/mtk_cmdq             0644   system     system
+/dev/mt-mdp               0660   system     media
+/dev/MTK_SMI              0660   media      media
+
+# Boot control
+/dev/block/platform/soc/11120000.mmc/by-name/misc        0660    root    system
+
+# Bluetooth
+/dev/stpbt                0660   bluetooth  bluetooth
+/dev/rfkill               0660   bluetooth  bluetooth
+
+# The bus of the motion and light chips
+/dev/i2c-0                0660   system     system

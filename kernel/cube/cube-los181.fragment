@@ -1,0 +1,18 @@
+# Lenovo Smart Clock (cube): additions for LineageOS 18.1 (Android 11), on top
+# of the config that ran Android 9 on the clock (config).
+# Android 11 sorts its processes into cpusets:
+CONFIG_CPUSETS=y
+CONFIG_PROC_PID_CPUSET=y
+# Asked for by Android's base config for 4.4 kernels:
+CONFIG_CRYPTO_GCM=y
+CONFIG_IPV6_VTI=y
+CONFIG_NET_IPVTI=y
+# Used by "adb remount" on debug builds:
+CONFIG_OVERLAY_FS=y
+CONFIG_TMPFS_XATTR=y
+CONFIG_TMPFS_POSIX_ACL=y
+# vold sets default ACLs on the folders of apps in shared storage:
+CONFIG_EXT4_FS_POSIX_ACL=y
+# Not on the clock:
+# CONFIG_USB_GSPCA is not set
+# CONFIG_GATOR is not set

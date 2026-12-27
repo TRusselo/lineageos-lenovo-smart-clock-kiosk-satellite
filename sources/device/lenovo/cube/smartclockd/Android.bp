@@ -1,0 +1,18 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+soong_namespace {
+    imports: ["vendor/lenovo/cube/amp"],
+}
+
+cc_binary {
+    name: "smartclockd",
+    vendor: true,
+    srcs: ["smartclockd.c"],
+    shared_libs: ["liblog"],
+    header_libs: ["cube_amp_tables"],
+    init_rc: ["smartclockd.rc"],
+}

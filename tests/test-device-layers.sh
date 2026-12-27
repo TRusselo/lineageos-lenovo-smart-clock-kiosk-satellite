@@ -85,42 +85,27 @@ for switch in 'ECHO_WIFI_OVERLAY_IN_PRODUCT := true' 'ECHO_SHOW_AMZNAEC := false
   ! grep -rFq "$switch" patches device common || fail "$switch is set outside athena's device tree"
 done
 
-# The Lenovo Smart Display 8 takes the Echo Shows' layers, and nothing of one
+# The Lenovo Smart Clock takes the Echo Shows' layers, and nothing of one
 # Echo's.
-AMBER_MK=sources/device/lenovo/amber/lineage_amber.mk
-for layer in vendor/kiosk-satellite/config/common.mk vendor/kiosk-satellite/config/show.mk device/kiosk-satellite/amber/device.mk; do
-  grep -q "$layer" "$AMBER_MK" || fail "amber does not inherit $layer"
+CUBE=sources/device/lenovo/cube
+CUBE_MK=$CUBE/lineage_cube.mk
+for layer in vendor/kiosk-satellite/config/common.mk vendor/kiosk-satellite/config/show.mk device/kiosk-satellite/cube/device.mk; do
+  grep -q "$layer" "$CUBE_MK" || fail "cube does not inherit $layer"
 done
-[[ "$(grep -n -F 'ECHO_SHOW_AMZNAEC := false' "$AMBER_MK" | cut -d: -f1)" -lt \
-   "$(grep -n 'vendor/kiosk-satellite/config/common.mk' "$AMBER_MK" | cut -d: -f1)" ]] ||
-  fail "amber does not turn the echo canceller off before it inherits the layers"
+# It has no canceller for Amazon's sound driver and no recovery that installs updates.
+for switch in 'ECHO_SHOW_AMZNAEC := false' 'ECHO_SHOW_OTA := false'; do
+  [[ "$(grep -n -F "$switch" "$CUBE_MK" | cut -d: -f1)" -lt \
+     "$(grep -n 'vendor/kiosk-satellite/config/common.mk' "$CUBE_MK" | cut -d: -f1)" ]] ||
+    fail "cube does not set $switch before it inherits the layers"
+done
 ! grep -rq -E '(device|vendor)/amazon|kiosk-satellite/(config/dot.mk|biscuit|donut|lidar|crown|cronos|checkers|athena)' \
-    sources/device/lenovo/amber device/amber || fail "amber inherits an Echo's tree"
-
-# The image build stops at a folder in the root that has no SELinux label.
-# The tree builds video libraries under the names of Lenovo's, and Android stops at two rules for one file.
-if grep -q ':lib/libOmxCore.so:' blobs/amber/files.txt; then
-  grep -q '^USE_DEVICE_SPECIFIC_MEDIA := true' sources/device/lenovo/amber/BoardConfig.mk ||
-    fail "amber takes Lenovo's video libraries and builds Qualcomm's too"
-  grep -q '^USE_DEVICE_SPECIFIC_AUDIO := true' sources/device/lenovo/amber/BoardConfig.mk ||
-    fail "Qualcomm's audio encoders need the video libraries amber leaves out"
-fi
-for folder in $(sed -n 's/^BOARD_ROOT_EXTRA_FOLDERS := //p' sources/device/lenovo/amber/BoardConfig.mk); do
-  grep -q "^/$folder(/" sources/device/lenovo/amber/sepolicy/file_contexts || fail "amber's /$folder has no label"
-done
-
-# The device nodes and the firmware partitions need the types they are labelled with.
-AMBER_POLICY=sources/device/lenovo/amber/sepolicy
-for type in amber_i2c_audio_device amber_i2c_sensors_device; do
-  grep -q "^type $type," "$AMBER_POLICY"/*.te || fail "amber labels a node $type and does not declare it"
-done
-grep -q 'context=u:object_r:amber_firmware_file:s0' sources/device/lenovo/amber/configs/fstab.msm8x53 &&
-  grep -q '^type amber_firmware_file,' "$AMBER_POLICY"/*.te || fail "amber mounts firmware with a label it does not declare"
-grep -q '^/dev/kgsl-3d0 .*gpu_device' "$AMBER_POLICY/file_contexts" || fail "amber's GPU node has no label"
+    $CUBE device/cube || fail "cube inherits an Echo's tree"
 # pryond runs in its own domain so that an app may connect to its socket (init's domain refuses them).
-grep -q 'sepolicy-system' sources/device/lenovo/amber/BoardConfig.mk || fail "amber does not build pryond's policy"
-grep -q '^/dev/socket/pryond .*pryond_socket' sources/device/lenovo/amber/sepolicy-system/file_contexts ||
-  fail "pryond's socket has no label"
+grep -q 'sepolicy-system' $CUBE/BoardConfig.mk || fail "cube does not build pryond's policy"
+grep -q '^/dev/socket/pryond .*pryond_socket' $CUBE/sepolicy-system/file_contexts || fail "pryond's socket has no label"
+# The parts of the clock that hold its keys, its identity and what starts it.
+! grep -rnE 'by-name/(lk|tee|kb|dkb|nvram|proinfo|seccfg|oem_bootloader|frp)' $CUBE device/cube ||
+  fail "cube touches a partition that must stay as it is"
 
 # One Show's settings in neither shared layer.
 for part in ro.echo.hostname= asr_capture ro.vendor.amznaec.engine= ro.vendor.amznaec.enable= \

@@ -19,21 +19,15 @@ KEY="${LIDAR_OTA_KEY:-$HOME/.config/lidar-ota/release-key.pem}"
 
 case "$(basename "$1")" in
   *biscuit*.zip|*cannoli*.zip|*donut*.zip|*lidar*.zip|*radar*.zip) PUBLIC="$REPO_ROOT/common/dot/ota/release-key.pem" ;;
-  *-amber.zip|*athena*.zip|*checkers*.zip|*cronos*.zip|*crown*.zip) PUBLIC="$REPO_ROOT/common/ota/release-key.pem" ;;
+  *-cube.zip|*athena*.zip|*checkers*.zip|*cronos*.zip|*crown*.zip) PUBLIC="$REPO_ROOT/common/ota/release-key.pem" ;;
   *)
-    echo "ERROR: name the zip with the device's codename (amber, athena, biscuit, cannoli, checkers, cronos, crown, donut, lidar or radar)" >&2
+    echo "ERROR: name the zip with the device's codename (athena, biscuit, cannoli, checkers, cronos, crown, cube, donut, lidar or radar)" >&2
     exit 1
     ;;
 esac
 
 ZIP="$1"
 PUBLIC="${OTA_PUBLIC:-$PUBLIC}"
-# The Lenovo display also has LineageOS's Updater, which wants Android's own
-# signature. That one is part of the zip, so it comes first.
-if [[ "$ZIP" == *-amber.zip ]]; then
-  python3 "$REPO_ROOT/scripts/sign-whole-zip.py" "$ZIP" "$KEY" "${OTA_CERT:-$REPO_ROOT/common/ota/release-key.x509.pem}"
-  (cd "$(dirname "$ZIP")" && sha256sum "$(basename "$ZIP")" >"$(basename "$ZIP").sha256")
-fi
 openssl dgst -sha256 -sign "$KEY" -out "$ZIP.sig" "$ZIP"
 # Check it the way the Echo will, with the key its image ships.
 openssl dgst -sha256 -verify "$PUBLIC" -signature "$ZIP.sig" "$ZIP"

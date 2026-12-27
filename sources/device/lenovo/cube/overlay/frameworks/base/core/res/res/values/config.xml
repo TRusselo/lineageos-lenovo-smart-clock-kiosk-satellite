@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- A Wi-Fi only tablet with no telephony. -->
+    <bool name="config_voice_capable">false</bool>
+    <bool name="config_sms_capable">false</bool>
+    <bool name="config_mobile_data_capable">false</bool>
+
+    <!-- The clock has no navigation keys of its own. -->
+    <bool name="config_showNavigationBar">true</bool>
+
+    <!-- It has no battery, so plugging it in starts it with the screen on. -->
+    <bool name="config_unplugTurnsOnScreen">true</bool>
+
+    <!-- No Doze. Android starts it on a device without a battery, plugged in
+         or not, and it holds back the network and the alarms of apps. -->
+    <bool name="config_enableAutoPowerModes">false</bool>
+
+    <!-- The backlight's range. Its driver goes dark below about 10. -->
+    <integer name="config_screenBrightnessSettingMinimum">10</integer>
+    <integer name="config_screenBrightnessSettingMaximum">255</integer>
+    <integer name="config_screenBrightnessSettingDefault">128</integer>
+    <integer name="config_screenBrightnessDim">10</integer>
+</resources>

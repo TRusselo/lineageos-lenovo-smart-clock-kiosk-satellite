@@ -1,7 +1,0 @@
-# Lenovo's camera service.
-type amber_camera, domain;
-type amber_camera_exec, exec_type, vendor_file_type, file_type;
-init_daemon_domain(amber_camera)
-
-allow amber_camera { video_device camera_device gpu_device ion_device }:chr_file rw_file_perms;
-allow amber_camera video_device:dir r_dir_perms;

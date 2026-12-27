@@ -1,0 +1,24 @@
+# Audio
+ro.hardware.audio.primary=mt8167
+ro.audio.flinger_standbytime_ms=3000
+
+# Bluetooth. Its sound goes through the audio HAL's A2DP module. The address
+# is the file cube-btmac makes. The driver powers the chip itself.
+persist.bluetooth.bluetooth_audio_hal.disabled=true
+ro.bt.bdaddr_path=/data/vendor/bluedroid/macbt
+ro.vendor.rfkilldisabled=1
+
+# Display
+ro.hardware.egl=mtk
+ro.hardware.gralloc=mt8167
+ro.hardware.hwcomposer=mt8167
+ro.hardware.vulkan=mt8167
+ro.opengles.version=196610
+debug.hwui.use_buffer_age=false
+
+# Boot control, in the misc partition as Android Verified Boot keeps it
+ro.hardware.bootctrl=avb
+
+# Wi-Fi
+wifi.interface=wlan0
+ro.boot.wificountrycode=US

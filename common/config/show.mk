@@ -41,9 +41,11 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/ota/twrp-update.sh:$(TARGET_COPY_OUT_SYSTEM)/etc/echo-ota/twrp-update.sh \
     $(LOCAL_PATH)/ota/release-key.pem:$(TARGET_COPY_OUT_SYSTEM)/etc/echo-ota/release-key.pem
 
-# In system/build.prop, where releasetools.py reads the release from.
+# In system/build.prop, where releasetools.py reads the release from. A
+# device with no recovery to install updates from sets ECHO_SHOW_OTA to false
+# before it inherits this file.
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.echo.ota=1
+    ro.echo.ota=$(if $(filter false,$(ECHO_SHOW_OTA)),0,1)
 ifneq ($(BISCUIT_RELEASE),)
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.echo.release=$(BISCUIT_RELEASE)

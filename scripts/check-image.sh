@@ -14,16 +14,16 @@ DEVICE="${DEVICE:-}"
 OUT="$TREE/out/target/product/$DEVICE"
 
 case "$DEVICE" in
-  biscuit|donut|radar|cannoli|lidar|crown|cronos|checkers|athena|amber) ;;
-  *) echo "ERROR: set DEVICE to biscuit, donut, radar, cannoli, lidar, crown, cronos, checkers, athena or amber" >&2; exit 2 ;;
+  biscuit|donut|radar|cannoli|lidar|crown|cronos|checkers|athena|cube) ;;
+  *) echo "ERROR: set DEVICE to biscuit, donut, radar, cannoli, lidar, crown, cronos, checkers, athena or cube" >&2; exit 2 ;;
 esac
 
 TARGET_FILES="${1:-$(ls "$OUT"/obj/PACKAGING/target_files_intermediates/lineage_"$DEVICE"-target_files-*.zip 2>/dev/null | head -n 1)}"
 [[ -f "$TARGET_FILES" ]] || { echo "ERROR: no target files zip for $DEVICE" >&2; exit 2; }
-# The Lenovo Smart Display 8 has partition images instead of an update zip.
-if [[ "$DEVICE" == amber ]]; then
+# The Lenovo Smart Clock has partition images instead of an update zip.
+if [[ "$DEVICE" == cube ]]; then
   eval "$(sed -n '/^release_version()/,/^}/p' "$REPO_ROOT/scripts/build.sh")"
-  exec python3 "$REPO_ROOT/scripts/check-amber-image.py" "$TARGET_FILES" "$TREE/vendor/lenovo/amber" "$(release_version)"
+  exec python3 "$REPO_ROOT/scripts/check-cube-image.py" "$TARGET_FILES" "$TREE/vendor/lenovo/cube" "$(release_version)"
 fi
 OTA="${2:-$(ls -t "$OUT"/lineage-18.1-*-"$DEVICE".zip 2>/dev/null | head -n 1)}"
 [[ -f "$OTA" ]] || { echo "ERROR: no OTA zip for $DEVICE" >&2; exit 2; }

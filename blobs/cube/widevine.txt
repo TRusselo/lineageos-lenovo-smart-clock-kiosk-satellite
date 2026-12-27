@@ -1,0 +1,9 @@
+# Widevine, which apps and websites with protected video ask for: Google's
+# service for Android 11 on 32-bit ARM, from a Motorola phone. Only the
+# software level (L3) is used: it needs none of the keys in the clock's kb and
+# dkb partitions, which stay as they are. The phone's liboemcrypto.so is for
+# its own chip and stays out.
+# source:destination in vendor:sha256:size
+url https://raw.githubusercontent.com/TheMuppets/proprietary_vendor_motorola/b6460bed41c444f830db08234c7d190b179f861b/exynos9610-common/proprietary/vendor
+bin/hw/android.hardware.drm@1.3-service.widevine:bin/hw/android.hardware.drm@1.3-service.widevine:f29679f48afca2fed3565de0b6725a8e6bcd705e9b125c5dead29eff92624cdb:8336
+lib/libwvhidl.so:lib/libwvhidl.so:1bd11c77db33360b538a3025fa15f9d081c086842312b57e15ad9a87ed876179:2120484

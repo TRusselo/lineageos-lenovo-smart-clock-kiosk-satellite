@@ -1,0 +1,2 @@
+# The kernel package (kernel/cube/README.md): version, file, sha256.
+1 cube-kernel-1.tar.gz 3d90b06755b6a4443e514707fe64ea09ee0eb10c3f2e5ad361469c82eac7a8a0

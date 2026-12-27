@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give CHANGELOG-amber.md its next release, or print a release's notes.
+"""Give CHANGELOG-cube.md its next release, or print a release's notes.
 
 usage: scripts/ci/next-release.py release <new upstream tag or ""> <upstream tag that was in before>
        scripts/ci/next-release.py notes
@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-CHANGELOG = Path("CHANGELOG-amber.md")
+CHANGELOG = Path("CHANGELOG-cube.md")
 UPSTREAM = "https://github.com/jxlarrea/lineageos-echo-kiosk-satellite"
 
 
@@ -47,15 +47,15 @@ def upstream_changes(crown: str, athena: str, old: str, new: str) -> str:
         if not number(old) < number(release_) <= number(new) or re.search(r"\bguides?\b", title(entry)):
             continue
         if any(title(entry).lower() == name or issues(entry) & numbers for name, numbers in shared):
-            text = re.sub(r"(?<!Echo )\bShow\b", "display", entry)
+            text = re.sub(r"(?<!Echo )\bShow\b", "clock", entry)
             text = re.sub(r"\]\((?!https?:|#)", f"]({UPSTREAM}/blob/main/", text)
             taken.append(f"- {section}: {text}\n")
         else:
             left.append(title(entry))
     if left:
-        taken = taken or ["- Nothing in it changes this display.\n"]
+        taken = taken or ["- Nothing in it changes this clock.\n"]
         taken.append(f"- Left out, as they are for the Echo Show 8 itself: {'; '.join(left)}.\n")
-    return "".join(taken) or "- Nothing in it changes this display.\n"
+    return "".join(taken) or "- Nothing in it changes this clock.\n"
 
 
 def release(text: str, date: str, upstream: str, new: bool, changes: str = ""):
@@ -68,7 +68,7 @@ def release(text: str, date: str, upstream: str, new: bool, changes: str = ""):
     heading = f"## {number} - {date}\n"
     if new:
         heading += (f"\n### From upstream's [{upstream}]({UPSTREAM}/releases/tag/{upstream})\n"
-                    + (changes or "- Everything in it that applies to the Lenovo Smart Display.\n"))
+                    + (changes or "- Everything in it that applies to the Lenovo Smart Clock.\n"))
     if re.search(r"^## Unreleased\n", text, re.M):
         return re.sub(r"^## Unreleased\n", lambda _: heading, text, count=1, flags=re.M), number
     first = re.search(r"^## ", text, re.M)

@@ -1,0 +1,7 @@
+# From the public Android 9 port of the clock: Lenovo's vbmeta, whose
+# descriptors ours has to repeat, and the settings of the amplifier and the
+# microphones' converter.
+# path:name:sha256
+url https://raw.githubusercontent.com/S7ruc7ureV01d/lenovo-smart-clock-lineage/629df7e4d65501ad9f1b9906f8bbb53f55092382/android/device/lenovo/cd24501f
+prebuilt/vbmeta_stock_slot_b.img:vbmeta-stock.img:fd36f5b2eb583861e4eca279d359440d1ad7dd992c3f69266c67ec501e36d9a0
+smartclockd/tables.h:amp/tables.h:aa83505889779b83c0d9d9c606fdc1e10ad1e040284e2199cddd58e93f7cd760

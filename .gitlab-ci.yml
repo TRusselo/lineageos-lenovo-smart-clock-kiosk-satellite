@@ -1,9 +1,12 @@
-# Follows upstream's crown releases: merge, build amber, check, sign and
+# Follows upstream's crown releases: merge, build cube, check, sign and
 # publish on GitHub, with no step by hand. The Echo Plus (2nd gen)'s pipeline
 # starts it, or someone by hand, never a push or a merge request.
 #
 # Start it with FORCE=1 to release changes made here without a new upstream
 # release. PUBLISH=0 stops after the checks.
+#
+# GITHUB_SYNC=0 takes no commits from GitHub, for as long as the repository
+# there is private.
 #
 # Runner tags: lidar-build has the source tree and build output at
 # /work/workspace. lidar-publish has the finished images at
@@ -32,7 +35,7 @@ stages: [build, publish]
 build:
   stage: build
   tags: [lidar-build]
-  resource_group: amber-tree
+  resource_group: cube-tree
   timeout: 12h
   script:
     - umask 022
@@ -49,7 +52,7 @@ build:
 publish:
   stage: publish
   tags: [lidar-publish]
-  resource_group: amber-tree
+  resource_group: cube-tree
   timeout: 2h
   environment: release
   rules:

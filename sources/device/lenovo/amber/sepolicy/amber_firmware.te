@@ -1,6 +1,0 @@
-# Lenovo's firmware partitions (/firmware, /bt_firmware, /dsp) carry no labels
-# and are only read, so the fstab mounts them with this one for every file.
-type amber_firmware_file, fs_type, contextmount_type;
-
-allow ueventd amber_firmware_file:dir r_dir_perms;
-allow ueventd amber_firmware_file:file r_file_perms;

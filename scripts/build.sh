@@ -10,9 +10,9 @@ WORKSPACE_DIR="$(realpath "${ECHO_WORKSPACE:-$REPO_ROOT/workspace}")"
 TREE="$(realpath "${LINEAGE_TREE:-$WORKSPACE_DIR/lineage-18.1}")"
 DEVICE="${DEVICE:-}"
 CONTAINER="lineage-18.1-$DEVICE-build"
-# amber builds the images. scripts/pack-amber-update.py makes the update zip.
+# cube builds the images. scripts/pack-cube-images.py makes the release zip.
 DEFAULT_TARGET=bacon
-[[ "$DEVICE" == amber ]] && DEFAULT_TARGET=updatepackage
+[[ "$DEVICE" == cube ]] && DEFAULT_TARGET=updatepackage
 BUILD_TARGET="${BUILD_TARGET:-$DEFAULT_TARGET}"
 # CLEAN=1 empties the device's output folder first. The build never deletes
 # what a device stopped installing, such as an app taken out of the image,
@@ -69,7 +69,7 @@ device_name() {
     athena) echo "Echo Show 8 (2nd gen)" ;;
     donut) echo "Echo Dot (3rd gen)" ;;
     lidar) echo "Echo Plus (2nd gen)" ;;
-    amber) echo "Lenovo Smart Display 8" ;;
+    cube) echo "Lenovo Smart Clock" ;;
     radar) echo "Echo (2nd gen)" ;;
     cannoli) echo "Echo Dot (5th gen)" ;;
   esac

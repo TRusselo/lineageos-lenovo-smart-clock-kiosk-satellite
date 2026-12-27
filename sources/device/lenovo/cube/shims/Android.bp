@@ -1,0 +1,21 @@
+//
+// SPDX-FileCopyrightText: 2026 The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libbase_shim",
+    vendor: true,
+    srcs: ["log_message.c"],
+    shared_libs: ["libbase"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+// Android's own protobuf under the name a vendor partition knows it by, for
+// Widevine. This tree builds no vendor variant of it.
+cc_library_shared {
+    name: "libprotobuf-cpp-lite-3.9.1",
+    vendor: true,
+    whole_static_libs: ["libprotobuf-cpp-lite"],
+    shared_libs: ["liblog"],
+}

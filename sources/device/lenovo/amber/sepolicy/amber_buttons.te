@@ -1,8 +1,0 @@
-# The volume buttons: reads two pins, sends keys.
-type amber_buttons, domain;
-type amber_buttons_exec, exec_type, vendor_file_type, file_type;
-init_daemon_domain(amber_buttons)
-
-allow amber_buttons sysfs:dir r_dir_perms;
-allow amber_buttons sysfs:file rw_file_perms;
-allow amber_buttons uhid_device:chr_file rw_file_perms;

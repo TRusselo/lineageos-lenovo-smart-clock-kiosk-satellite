@@ -164,7 +164,7 @@ class UpstreamChanges(unittest.TestCase):
     def test_shared_changes_are_imported_from_every_release_in_between(self):
         text = self.changes()
         self.assertIn("- Added: **Names resolve** ", text)
-        self.assertIn("- Fixed: **The display never sleeps.** A wake lock.\n", text)
+        self.assertIn("- Fixed: **The clock never sleeps.** A wake lock.\n", text)
         self.assertNotIn("Already in", text)
 
     def test_a_change_for_the_echo_is_only_named(self):
@@ -175,17 +175,17 @@ class UpstreamChanges(unittest.TestCase):
     def test_guide_changes_are_left_out(self):
         self.assertNotIn("DNS", self.changes())
 
-    def test_the_text_fits_the_display_and_its_links_work(self):
+    def test_the_text_fits_the_clock_and_its_links_work(self):
         text = self.changes()
-        self.assertIn("The display asks an Echo Show.", text)
+        self.assertIn("The clock asks an Echo Show.", text)
         self.assertIn("](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/blob/main/docs/echo-show-8.md#network)", text)
 
     def test_only_up_to_the_release_that_is_merged(self):
         self.assertNotIn("Names resolve", self.changes(new="crown-2026.12.8"))
 
-    def test_a_release_without_anything_for_the_display_says_so(self):
+    def test_a_release_without_anything_for_the_clock_says_so(self):
         text = version.upstream_changes(CROWN, "", "crown-2026.12.8", "crown-2026.12.9")
-        self.assertIn("- Nothing in it changes this display.\n", text)
+        self.assertIn("- Nothing in it changes this clock.\n", text)
 
     def test_the_release_carries_them(self):
         text, _ = version.release("# L\n\n## Unreleased\n\n### Fixed\n- ours\n", "2026-12-28", "crown-2026.12.9", True, self.changes())

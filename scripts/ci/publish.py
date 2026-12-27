@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Publish a signed amber release on GitHub.
+"""Publish a signed cube release on GitHub.
 
 usage: scripts/ci/publish.py <release> <zip>
 
 Needs GITHUB_TOKEN with write access to the contents of GITHUB_REPO only.
 The release stays a draft until every file is up and has the right size, so
-a display never sees half of one.
+nobody ever gets half of one.
 """
 import json
 import os
@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = os.environ.get("GITHUB_REPO", "TRusselo/lineageos-lenovo-smart-display-kiosk-satellite")
+REPO = os.environ.get("GITHUB_REPO", "TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite")
 API = f"https://api.github.com/repos/{REPO}"
 
 
@@ -33,8 +33,8 @@ def main() -> None:
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     release, image = sys.argv[1], Path(sys.argv[2])
-    tag = f"amber-{release}"
-    files = [image, Path(f"{image}.sig"), Path(f"{image}.sha256"), image.with_name("updates.json")]
+    tag = f"cube-{release}"
+    files = [image, Path(f"{image}.sig"), Path(f"{image}.sha256")]
     for file in files:
         if not file.is_file() or not file.stat().st_size:
             sys.exit(f"ERROR: no {file}")
@@ -44,7 +44,7 @@ def main() -> None:
                 sys.exit(f"ERROR: {tag} is already published")
             call("DELETE", f"{API}/releases/{old['id']}")  # an earlier run that did not finish
     draft = call("POST", f"{API}/releases", json.dumps({
-        "tag_name": tag, "name": f"Lenovo Smart Display 8 {release}", "draft": True,
+        "tag_name": tag, "name": f"Lenovo Smart Clock {release}", "draft": True,
         "body": sys.stdin.read()}).encode())
     upload = draft["upload_url"].split("{")[0]
     for file in files:

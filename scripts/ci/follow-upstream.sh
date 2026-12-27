@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Take upstream's newest crown release into this repository and commit it as
-# the next amber release. Nothing is pushed here.
+# the next cube release. Nothing is pushed here.
 #
 # usage: scripts/ci/follow-upstream.sh
 #
-# crown is an 8 inch Echo with a screen, so its releases are the ones to
-# follow. Exits 0 with a new commit, 3 when there is nothing new, and 1 when
+# crown, the Echo Show 8, gets every change to the layer of the Shows, so its
+# releases are the ones to follow, as the Lenovo Smart Display does. Exits 0 with a new commit, 3 when there is nothing new, and 1 when
 # upstream clashes with this repository's changes. FORCE=1 makes a release without a new
 # upstream one, for changes made here.
 set -euo pipefail
@@ -41,5 +41,5 @@ fi
 
 release="$(python3 scripts/ci/next-release.py release "$tag" "$previous")"
 git add -A
-git commit -q -m "Release $release for the Lenovo Smart Display 8${tag:+ with upstream $tag}"
+git commit -q -m "Release $release for the Lenovo Smart Clock${tag:+ with upstream $tag}"
 echo "Release $release${tag:+ with $tag}"

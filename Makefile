@@ -1,4 +1,4 @@
-DEVICES := crown cronos checkers athena biscuit donut radar cannoli lidar amber
+DEVICES := crown cronos checkers athena biscuit donut radar cannoli lidar cube
 
 .PHONY: sync docker stage test check $(DEVICES)
 
@@ -25,17 +25,8 @@ test:
 	python3 tests/test_lidar_kernel.py
 	python3 tests/test_ci_release.py
 	python3 tests/test_release_order.py
-	python3 tests/test_amber_amp.py
-	python3 tests/test_amber_stock.py
-	python3 tests/test_amber_image.py
-	python3 tests/test_amber_shim.py
-	python3 tests/test_amber_partitions.py
-	python3 tests/test_amber_recovery.py
-	python3 tests/test_amber_update.py
-	mkdir -p out-test && $(CC) -Wall -Werror -Isources/device/lenovo/amber/audio -o out-test/amber_amp_test \
-	  tests/amber_amp_test.c sources/device/lenovo/amber/audio/amp.c && out-test/amber_amp_test
-	$(CC) -Wall -Werror -Isources/device/lenovo/amber/buttons -o out-test/amber_buttons_test \
-	  tests/amber_buttons_test.c sources/device/lenovo/amber/buttons/buttons.c && out-test/amber_buttons_test
-	$(CC) -Wall -Werror -Isources/device/lenovo/amber/sensors -o out-test/amber_sensors_test \
-	  tests/amber_sensors_test.c sources/device/lenovo/amber/sensors/convert.c -lm && out-test/amber_sensors_test
+	python3 tests/test_cube_image.py
+	python3 tests/test_cube_shim.py
+	python3 tests/test_cube_pack.py
+	bash tests/test-cube-btmac.sh
 	bash tests/test-pryond.sh

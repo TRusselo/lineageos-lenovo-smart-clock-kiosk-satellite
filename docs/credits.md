@@ -50,9 +50,9 @@ The Echo Show 8 (2nd gen) image is this repository's own port and uses none of a
 - [R0rt1z2](https://github.com/R0rt1z2) wrote saiyaku, which unlocks the Echo Show 8 (2nd gen) and keeps its [XDA thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-8-2nd-gen-2021-athena.4804958/).
 - [k4y0z](https://github.com/chaosmaster) and [R0rt1z2](https://github.com/R0rt1z2) made amonet's `fastbrick`, which unlocks the Echo Shows on amonet 2. R0rt1z2 keeps the Echo Show 5 (1st gen) [XDA thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-1st-gen-2019-checkers.4762900/), the Echo Show 5 (2nd gen) [XDA thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-2nd-gen-2021-cronos.4772596/) and the Echo Show 8 (1st gen) [XDA thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-8-1st-gen-2019-crown.4766687/).
 
-## Lenovo Smart Display 8
+## Lenovo Smart Clock
 
-The recovery is [R0rt1z2](https://github.com/R0rt1z2)'s TWRP for the Echo Show 8 (1st gen), changed to fit the Lenovo's screen, touch and partitions.
+[S7ruc7ureV01d](https://github.com/S7ruc7ureV01d) ported Android 9 to the clock in [lenovo-smart-clock-lineage](https://github.com/S7ruc7ureV01d/lenovo-smart-clock-lineage). `smartclockd`, the load addresses, what the bootloader wants from vbmeta and the settings of the sound chips come from it. [deadman96385](https://github.com/deadman96385) keeps public copies of Lenovo's kernel source and of its firmware.
 
 ## The Echo (2nd gen)
 
