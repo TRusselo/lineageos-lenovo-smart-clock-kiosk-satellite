@@ -40,6 +40,10 @@ MUST_HAVE = (
     r"VENDOR/etc/audio_policy_configuration\.xml$", r"VENDOR/etc/a2dp_audio_policy_configuration\.xml$",
     r"(SYSTEM|VENDOR)/lib/hw/audio\.a2dp\.default\.so$", r"VENDOR/lib/libbase_shim\.so$",
     r"SYSTEM/lib/libutilscallstack\.so$", r"VENDOR/bin/smartclockd$", r"VENDOR/etc/init/smartclockd\.rc$",
+    # Sensors and taps on the case
+    r"VENDOR/lib/hw/sensors\.mt8167\.so$", r"VENDOR/bin/hw/android\.hardware\.sensors@1\.0-service$",
+    r"VENDOR/lib/hw/android\.hardware\.sensors@1\.0-impl\.so$", r"VENDOR/bin/clocktouchd$",
+    r"VENDOR/etc/init/clocktouchd\.rc$",
     # Wi-Fi and Bluetooth
     r"VENDOR/lib/modules/wlan_drv_gen4_mt7668\.ko$", r"VENDOR/lib/modules/btmtksdio\.ko$",
     r"VENDOR/bin/hw/wpa_supplicant$", r"VENDOR/bin/hw/android\.hardware\.wifi@1\.0-service$",

@@ -97,6 +97,31 @@ class Battery(unittest.TestCase):
         self.assertFalse(any(re.match(p, self.OURS) for p in check.MUST_NOT_HAVE))
 
 
+class Sensors(unittest.TestCase):
+    def test_the_image_has_the_sensors_and_the_touch_service(self):
+        for path in ("VENDOR/lib/hw/sensors.mt8167.so", "VENDOR/bin/hw/android.hardware.sensors@1.0-service",
+                     "VENDOR/lib/hw/android.hardware.sensors@1.0-impl.so",
+                     "VENDOR/bin/clocktouchd", "VENDOR/etc/init/clocktouchd.rc"):
+            self.assertTrue(any(re.match(p, path) for p in check.MUST_HAVE), path)
+
+    def test_android_is_told_of_them(self):
+        self.assertIn("android.hardware.sensors", (DEVICE / "manifest.xml").read_text())
+        self.assertNotIn("sensor.accelerometer", (DEVICE / "configs/permissions/cube-unavailable.xml").read_text())
+        product = (DEVICE / "device.mk").read_text()
+        for name in ("accelerometer", "light", "proximity"):
+            self.assertIn(f"android.hardware.sensor.{name}.xml:", product)
+
+    def test_the_brightness_steps_match(self):
+        text = (DEVICE / "overlay/frameworks/base/core/res/res/values/config.xml").read_text()
+        def items(name):
+            return [int(n) for n in re.findall(r"<item>(\d+)</item>", text.split(f'name="{name}"')[1].split("</integer-array>")[0])]
+        lux, levels = items("config_autoBrightnessLevels"), items("config_autoBrightnessLcdBacklightValues")
+        self.assertEqual(len(levels), len(lux) + 1)
+        self.assertEqual((lux, levels), (sorted(lux), sorted(levels)))
+        self.assertGreaterEqual(levels[0], 10)  # darker is off
+        self.assertEqual(levels[-1], 255)
+
+
 class Widevine(unittest.TestCase):
     root = Path(__file__).resolve().parent.parent
 

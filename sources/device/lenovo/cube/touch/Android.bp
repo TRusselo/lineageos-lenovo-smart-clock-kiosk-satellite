@@ -1,0 +1,13 @@
+//
+// SPDX-FileCopyrightText: 2026 The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "clocktouchd",
+    vendor: true,
+    srcs: ["clocktouchd.c", "touch.c"],
+    shared_libs: ["libcutils", "liblog"],
+    init_rc: ["clocktouchd.rc"],
+    cflags: ["-Wall", "-Werror"],
+}

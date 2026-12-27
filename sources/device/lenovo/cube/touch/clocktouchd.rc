@@ -1,0 +1,5 @@
+service clocktouchd /vendor/bin/clocktouchd
+    class main
+    user root
+    group root input system
+    socket clocktouch stream 0666 system system

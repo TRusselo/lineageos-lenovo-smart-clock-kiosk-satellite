@@ -6,3 +6,6 @@
 /dev/block/platform/soc/11120000\.mmc/by-name/misc      u:object_r:misc_block_device:s0
 /dev/block/platform/soc/11120000\.mmc/by-name/boot_[ab] u:object_r:boot_block_device:s0
 /dev/block/platform/soc/11120000\.mmc/by-name/userdata  u:object_r:userdata_block_device:s0
+/(vendor|system/vendor)/bin/smartclockd    u:object_r:smartclockd_exec:s0
+/(vendor|system/vendor)/bin/clocktouchd    u:object_r:clocktouchd_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.drm@1\.3-service\.widevine    u:object_r:hal_drm_default_exec:s0

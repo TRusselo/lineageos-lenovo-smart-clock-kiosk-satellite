@@ -28,5 +28,10 @@ test:
 	python3 tests/test_cube_image.py
 	python3 tests/test_cube_shim.py
 	python3 tests/test_cube_pack.py
+	python3 tests/test_cube_touchd.py
 	bash tests/test-cube-btmac.sh
+	mkdir -p out-test && $(CC) -Wall -Werror -Isources/device/lenovo/cube/sensors -o out-test/cube_sensors_test \
+	  tests/cube_sensors_test.c sources/device/lenovo/cube/sensors/convert.c -lm && out-test/cube_sensors_test
+	$(CC) -Wall -Werror -Isources/device/lenovo/cube/touch -o out-test/cube_touch_test \
+	  tests/cube_touch_test.c sources/device/lenovo/cube/touch/touch.c && out-test/cube_touch_test
 	bash tests/test-pryond.sh
