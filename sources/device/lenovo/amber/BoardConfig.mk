@@ -95,8 +95,11 @@ WIFI_DRIVER_FW_PATH_STA := "sta"
 WIFI_DRIVER_FW_PATH_AP := "ap"
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
-# SELinux is permissive (the kernel command line). These only label folders.
+# SELinux is permissive (the kernel command line). The policy labels the
+# folders, the device nodes and the firmware partitions, for the day it enforces.
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
+# pryond is in the system partition, so its policy is the system's.
+BOARD_PLAT_PRIVATE_SEPOLICY_DIR += $(DEVICE_PATH)/sepolicy-system
 
 # Lenovo's partition table code wants a function under a name Android 11 no
 # longer has (shims/). Boot control, and with it the whole start, needs it.

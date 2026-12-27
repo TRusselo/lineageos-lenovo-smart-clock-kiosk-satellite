@@ -1,0 +1,2 @@
+/system/bin/pryond     u:object_r:pryond_exec:s0
+/dev/socket/pryond     u:object_r:pryond_socket:s0

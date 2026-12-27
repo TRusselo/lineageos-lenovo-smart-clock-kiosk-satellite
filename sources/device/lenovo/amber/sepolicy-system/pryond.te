@@ -1,0 +1,11 @@
+# Amazon's wake word engine for Kiosk Satellite (common/pryond). It ran in
+# init's domain, to which an app may not connect, and its socket had the
+# generic socket label. Any app may use the socket, as the service intends.
+type pryond, domain, coredomain, mlstrustedsubject;
+type pryond_exec, system_file_type, exec_type, file_type;
+type pryond_socket, file_type, coredomain_socket, mlstrustedobject;
+init_daemon_domain(pryond)
+
+allow pryond self:unix_stream_socket { read write accept listen getattr getopt setopt shutdown ioctl };
+
+unix_socket_connect(untrusted_app_all, pryond, pryond)
