@@ -271,6 +271,22 @@ class Size(unittest.TestCase):
         self.assertEqual(check.image_size(b"\0" * 64, 500), 500)
 
 
+class Services(unittest.TestCase):
+    def test_a_service_may_be_named_in_a_file_of_its_own(self):
+        """android.hardware.wifi@1.0-service brings its own entry."""
+        self.assertEqual(check.service_problems(["<name>a.b</name>", "<name>c.d</name>"], ("a.b", "c.d")), [])
+        self.assertEqual(check.service_problems(["<name>a.b</name>"], ("a.b", "c.d")), ["the vendor manifest has no c.d"])
+
+    def test_the_boot_service_finds_its_module(self):
+        """external/avb installs it in system, which a vendor service only searches without full Treble."""
+        system, vendor = "SYSTEM/lib/hw/bootctrl.avb.so", "VENDOR/lib/hw/bootctrl.avb.so"
+        self.assertEqual(check.bootctrl_problems([system], "false"), [])
+        self.assertEqual(check.bootctrl_problems([vendor], "true"), [])
+        self.assertEqual(len(check.bootctrl_problems([system], "true")), 1)
+        self.assertEqual(len(check.bootctrl_problems([system], None)), 1)
+        self.assertEqual(len(check.bootctrl_problems([], "false")), 1)
+
+
 class Script(unittest.TestCase):
     def test_check_image_needs_no_update_zip(self):
         root = Path(__file__).resolve().parent.parent

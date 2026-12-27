@@ -31,7 +31,7 @@ MUST_HAVE = (
     r"ROOT/fstab\.mt8167$", r"VENDOR/etc/fstab\.mt8167$", r"VENDOR/etc/init/hw/init\.mt8167\.rc$",
     r"VENDOR/etc/init/hw/init\.mt8167\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",
     r"SYSTEM/bin/bootctl$", r"VENDOR/bin/hw/android\.hardware\.boot@1\.0-service$",
-    r"VENDOR/lib/hw/bootctrl\.avb\.so$", r"VENDOR/etc/media_codecs\.xml$",
+    r"VENDOR/etc/media_codecs\.xml$",
     r"VENDOR/lib/hw/android\.hardware\.health@2\.0-impl-2\.1-cube\.so$",
     # Screen, sound and buttons
     r"VENDOR/bin/hw/android\.hardware\.graphics\.composer@2\.1-service$",
@@ -254,6 +254,19 @@ def framework_dump(apk: bytes, tree: Path) -> str:
                               capture_output=True, text=True, check=True).stdout
 
 
+def service_problems(manifests: list, wanted: tuple) -> list:
+    return [f"the vendor manifest has no {service}" for service in wanted
+            if not any(f"<name>{service}</name>" in text for text in manifests)]
+
+
+def bootctrl_problems(files: list, treble: str | None) -> list:
+    """Without this module no start is ever marked as good, and the bootloader gives up on the slot."""
+    places = ["VENDOR"] + (["SYSTEM"] if treble == "false" else [])
+    if any(f"{place}/lib/hw/bootctrl.avb.so" in files for place in places):
+        return []
+    return ["bootctrl.avb.so is not where the boot service looks for it"]
+
+
 def check(path: Path, vendor: Path, release: str) -> list:
     problems = []
     with zipfile.ZipFile(path) as target:
@@ -289,11 +302,11 @@ def check(path: Path, vendor: Path, release: str) -> list:
         ours = [f"VENDOR/{destination}" for destination in pinned() if destination.endswith(".so")]
         problems += library_problems([name for name in ours if name in libraries], libraries,
                                      adapters((REPO / "sources/device/lenovo/cube/BoardConfig.mk").read_text()))
-        manifest = target.read("VENDOR/etc/vintf/manifest.xml").decode() if "VENDOR/etc/vintf/manifest.xml" in files else ""
-        for service in ("android.hardware.bluetooth", "android.hardware.boot", "android.hardware.drm",
-                        "android.hardware.graphics.composer", "android.hardware.media.omx", "android.hardware.wifi"):
-            if f"<name>{service}</name>" not in manifest:
-                problems.append(f"the vendor manifest has no {service}")
+        manifests = [target.read(name).decode() for name in files if re.match(r"VENDOR/etc/vintf/(manifest/)?[^/]+\.xml$", name)
+                     and not name.endswith("/compatibility_matrix.xml")]
+        problems += service_problems(manifests, (
+            "android.hardware.bluetooth", "android.hardware.boot", "android.hardware.drm",
+            "android.hardware.graphics.composer", "android.hardware.media.omx", "android.hardware.wifi"))
         framework = "SYSTEM/framework/framework-res.apk"
         if framework in files:
             problems += doze_problems(framework_dump(target.read(framework), vendor.parents[2]))
@@ -303,6 +316,7 @@ def check(path: Path, vendor: Path, release: str) -> list:
         for name in ("SYSTEM/build.prop", "ROOT/default.prop", "VENDOR/build.prop"):
             if name in files:
                 found.update(properties(target.read(name).decode()))
+        problems += bootctrl_problems(files, found.get("ro.treble.enabled"))
         for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-clock-ks"), ("ro.echo.ota", "0"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "mt8167"),
                            ("ro.hardware.egl", "mtk"), ("ro.hardware.gralloc", "mt8167"), ("ro.hardware.bootctrl", "avb"),
