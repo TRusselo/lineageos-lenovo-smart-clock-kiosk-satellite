@@ -83,6 +83,14 @@ adb reboot
 
 On a display without Kiosk Satellite (`adb shell setprop persist.echo.ks_install 0`, then a restart), LineageOS's Updater in Settings > System finds the same releases. It is off otherwise.
 
+## Common questions
+
+**Does Netflix work?** No. Netflix only supports devices that are [Play Protect certified](https://help.netflix.com/en/node/57688). Google gives that approval to a manufacturer for its own system, so a custom ROM can't have it. There's no key, file or Widevine zip that fixes this, so please don't flash one: it could stop the display from starting.
+
+**Can I cast Netflix to it?** No. Netflix only casts to [certain Google Cast devices](https://help.netflix.com/en/node/49), and Casting Helper can't act as one.
+
+**What about other apps with protected video?** Widevine (L3) is planned for a coming release. It's for other apps and websites with protected video, usually in standard definition. Whether a particular app works is up to that app.
+
 ## Building
 
 `DEVICE=amber` works with the scripts in [docs/building.md](docs/building.md). `scripts/extract-amber-blobs.sh` downloads Lenovo's firmware and takes the files `blobs/amber/files.txt` lists. Widevine, for apps with protected video, comes from LineageOS's files of another device (`blobs/amber/widevine.txt`). It also makes the recovery from the TWRP `blobs/amber/firmware.txt` names. None of these files are in this repository. `make check DEVICE=amber` checks the finished image.
