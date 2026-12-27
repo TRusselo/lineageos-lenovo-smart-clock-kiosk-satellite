@@ -1,5 +1,10 @@
 # Lenovo Smart Display 8 changelog
 
+## Unreleased
+
+### Changed
+- **Release numbers follow upstream's.** A release has the number of upstream's Echo Show 8 (1st gen) release in it and a count of the builds of it here: 2026.12.8-r1 is the first with 2026.12.8, 2026.12.8-r2 the next. The display's updater knows this order.
+
 ## 2026.12.5 - 2026-12-27
 
 ### Added
