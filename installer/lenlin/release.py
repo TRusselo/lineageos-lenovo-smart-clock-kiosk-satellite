@@ -38,17 +38,18 @@ def _read_json(url: str):
 
 
 def newest(releases: list) -> Release:
-    """The highest amber- version that has a zip and its signature. The installer's own release,
+    """The highest amber- version that has a zip and its signature: 2026.12.8-r2 is this project's second build of
+    upstream's 2026.12.8. The installer's own release,
     drafts and tests do not count."""
     found = []
     for r in releases:
-        m = re.fullmatch(r"amber-(\d+(?:\.\d+)*)", r["tag_name"])
+        m = re.fullmatch(r"amber-(\d+(?:\.\d+)*)(?:-r(\d+))?", r["tag_name"])
         if not m or r.get("draft") or r.get("prerelease"):
             continue
         assets = {a["name"]: a for a in r["assets"]}
         image = next((n for n in assets if n.endswith("-amber.zip")), None)
         if image and f"{image}.sig" in assets:
-            found.append((tuple(map(int, m.group(1).split("."))), Release(
+            found.append(((*map(int, m.group(1).split(".")), int(m.group(2) or 0)), Release(
                 r["tag_name"], assets[image]["browser_download_url"], assets[f"{image}.sig"]["browser_download_url"],
                 assets[image]["size"])))
     if not found:
