@@ -259,7 +259,7 @@ def service_problems(manifests: list, wanted: tuple) -> list:
             if not any(f"<name>{service}</name>" in text for text in manifests)]
 
 
-def bootctrl_problems(files: list, treble: str | None) -> list:
+def bootctrl_problems(files: list, treble) -> list:
     """Without this module no start is ever marked as good, and the bootloader gives up on the slot."""
     places = ["VENDOR"] + (["SYSTEM"] if treble == "false" else [])
     if any(f"{place}/lib/hw/bootctrl.avb.so" in files for place in places):
