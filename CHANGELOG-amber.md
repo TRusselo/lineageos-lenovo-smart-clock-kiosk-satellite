@@ -7,6 +7,7 @@
 
 ### Updated
 - A system update needs about 510 MB of free storage instead of 675 MB. This counts from the update after this one.
+- The graphics, camera, sensor, sound and Bluetooth devices, Lenovo's firmware partitions and the wake word service have their own SELinux labels. Nothing changes in use: it prepares for turning SELinux's blocking on. By [jbergler](https://github.com/jbergler).
 
 ## 2026.12.4 - 2026-12-26
 
