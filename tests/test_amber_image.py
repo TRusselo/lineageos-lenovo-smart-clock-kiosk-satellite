@@ -70,6 +70,22 @@ class Battery(unittest.TestCase):
         self.assertIn('<bool name="config_enableAutoPowerModes">false</bool>',
                       (device / "overlay/frameworks/base/core/res/res/values/config.xml").read_text())
 
+    def test_our_overlay_goes_before_lineages(self):
+        # LineageOS turns Doze on in a product overlay, and those win over every device overlay. Of the product
+        # overlays the first wins, so ours has to be one, from a makefile inherited before LineageOS's.
+        device = Path(__file__).resolve().parent.parent / "sources/device/lenovo/amber"
+        rules = (device / "device.mk").read_text()
+        self.assertRegex(rules, r"(?m)^PRODUCT_PACKAGE_OVERLAYS \+= \\\n    \$\(LOCAL_PATH\)/overlay$")
+        self.assertNotIn("DEVICE_PACKAGE_OVERLAYS", rules)
+        product = (device / "lineage_amber.mk").read_text()
+        self.assertLess(product.index("device/lenovo/amber/device.mk"), product.index("vendor/lineage/config/"))
+
+    def test_the_built_framework_has_doze_off(self):
+        dump = "    resource 0x0111006e bool/config_enableAutoPowerModes\n      () {}\n    resource 0x0111006f bool/other\n      () true\n"
+        self.assertEqual(check.doze_problems(dump.format("false")), [])
+        self.assertEqual(len(check.doze_problems(dump.format("true"))), 1)
+        self.assertEqual(len(check.doze_problems("")), 1)
+
     def test_the_image_has_only_our_library(self):
         # The service takes the first library it finds, so Android's own must not be there too.
         self.assertTrue(any(re.match(p, self.OURS) for p in check.MUST_HAVE))

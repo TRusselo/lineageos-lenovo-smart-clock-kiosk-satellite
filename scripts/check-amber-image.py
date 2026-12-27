@@ -12,7 +12,9 @@ import hashlib
 import importlib
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -260,6 +262,22 @@ def pinned() -> dict:
     return found
 
 
+def doze_problems(dump: str) -> list:
+    """Android would start Doze on a display without a battery. Takes aapt2's dump of the framework's resources."""
+    found = re.search(r" bool/config_enableAutoPowerModes\n\s+\(\) (\w+)", dump)
+    if found and found[1] == "false":
+        return []
+    return [f"config_enableAutoPowerModes is {found[1] if found else 'missing'}, not false: Doze is on"]
+
+
+def framework_dump(apk: bytes, tree: Path) -> str:
+    with tempfile.NamedTemporaryFile(suffix=".apk") as copy:
+        copy.write(apk)
+        copy.flush()
+        return subprocess.run([tree / "prebuilts/sdk/tools/linux/bin/aapt2", "dump", "resources", copy.name],
+                              capture_output=True, text=True, check=True).stdout
+
+
 def check(path: Path, vendor: Path, release: str) -> list:
     problems = []
     with zipfile.ZipFile(path) as target:
@@ -304,6 +322,11 @@ def check(path: Path, vendor: Path, release: str) -> list:
                         "android.hardware.drm", "android.hardware.media.omx", "android.hardware.sensors"):
             if f"<name>{service}</name>" not in manifest:
                 problems.append(f"the vendor manifest has no {service}")
+        framework = "SYSTEM/framework/framework-res.apk"
+        if framework in files:
+            problems += doze_problems(framework_dump(target.read(framework), vendor.parents[2]))
+        else:
+            problems.append(f"missing {framework}")
         found = {}
         for name in ("SYSTEM/build.prop", "ROOT/default.prop", "VENDOR/build.prop"):
             if name in files:
