@@ -89,7 +89,7 @@ On a display without Kiosk Satellite (`adb shell setprop persist.echo.ks_install
 
 **Can I cast Netflix to it?** No. Netflix only casts to [certain Google Cast devices](https://help.netflix.com/en/node/49), and Casting Helper can't act as one.
 
-**What about other apps with protected video?** Widevine (L3) is planned for a coming release. It's for other apps and websites with protected video, usually in standard definition. Whether a particular app works is up to that app.
+**What about other apps with protected video?** Widevine (L3) is included from release 2026.12.5. It's for other apps and websites with protected video, usually in standard definition. Whether a particular app works is up to that app.
 
 ## Building
 
