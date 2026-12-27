@@ -94,5 +94,94 @@ class NextRelease(unittest.TestCase):
         self.assertEqual(version.release(text, "2027-01-02", "")[1], "2027.01.1")
 
 
+CROWN = """# Echo Show 8 (1st gen) changelog
+
+Intro.
+
+## 2026.12.9 - 2026-12-28
+
+### Added
+- **Names resolve** ([#79](https://github.com/u/r/issues/79)). The Show asks an Echo Show. See [Network](docs/echo-show-8.md#network).
+### Fixed
+- **The camera of this chip** ([#101](https://github.com/u/r/issues/101)). MediaTek.
+
+## 2026.12.8 - 2026-12-25
+
+### Fixed
+- **The Show never sleeps.** A wake lock.
+
+### Changed
+- **The guide explains DNS.** Text.
+
+## 2026.12.7 - 2026-12-23
+
+### Fixed
+- **Already in.** Text.
+"""
+ATHENA = """# Echo Show 8 (2nd gen) changelog
+
+## 2026.12.6 - 2026-12-28
+
+### Added
+- **Names now resolve** ([#79](https://github.com/u/r/issues/79)). Text.
+
+## 2026.12.5 - 2026-12-25
+
+### Fixed
+- **The Show never sleeps.** A wake lock.
+- **Already in.** Text.
+
+### Changed
+- **The guide explains DNS.** Text.
+"""
+
+
+class UpstreamChanges(unittest.TestCase):
+    """What upstream changed since the crown release that was in before. An entry applies when the other Echo Show 8,
+    which has another chip, has it too."""
+
+    def changes(self, old="crown-2026.12.7", new="crown-2026.12.9"):
+        return version.upstream_changes(CROWN, ATHENA, old, new)
+
+    def test_shared_changes_are_imported_from_every_release_in_between(self):
+        text = self.changes()
+        self.assertIn("- Added: **Names resolve** ", text)
+        self.assertIn("- Fixed: **The display never sleeps.** A wake lock.\n", text)
+        self.assertNotIn("Already in", text)
+
+    def test_a_change_for_the_echo_is_only_named(self):
+        text = self.changes()
+        self.assertNotIn("MediaTek", text)
+        self.assertIn("- Left out, as they are for the Echo Show 8 itself: The camera of this chip.\n", text)
+
+    def test_guide_changes_are_left_out(self):
+        self.assertNotIn("DNS", self.changes())
+
+    def test_the_text_fits_the_display_and_its_links_work(self):
+        text = self.changes()
+        self.assertIn("The display asks an Echo Show.", text)
+        self.assertIn("](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/blob/main/docs/echo-show-8.md#network)", text)
+
+    def test_only_up_to_the_release_that_is_merged(self):
+        self.assertNotIn("Names resolve", self.changes(new="crown-2026.12.8"))
+
+    def test_a_release_without_anything_for_the_display_says_so(self):
+        text = version.upstream_changes(CROWN, "", "crown-2026.12.8", "crown-2026.12.9")
+        self.assertIn("- Nothing in it changes this display.\n", text)
+
+    def test_the_release_carries_them(self):
+        text, _ = version.release("# L\n\n## Unreleased\n\n### Fixed\n- ours\n", "2026-12-28", "crown-2026.12.9", self.changes())
+        notes = version.notes(text)
+        self.assertIn("### From upstream's [crown-2026.12.9](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/"
+                      "releases/tag/crown-2026.12.9)\n- Added: ", notes)
+        self.assertIn("- ours\n", notes)
+        self.assertNotIn("Everything in upstream", notes)
+
+    def test_the_pipeline_passes_the_release_that_was_in_before(self):
+        script = (CI / "follow-upstream.sh").read_text()
+        self.assertLess(script.index("--merged HEAD"), script.index("git merge -q"))
+        self.assertIn('next-release.py release "$tag" "$previous"', script)
+
+
 if __name__ == "__main__":
     unittest.main()

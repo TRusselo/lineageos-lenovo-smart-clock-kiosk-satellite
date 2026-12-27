@@ -16,8 +16,8 @@
 
 ## 2026.12.3 - 2026-12-26
 
-### Updated
-- Everything in upstream's [crown-2026.12.8](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/releases/tag/crown-2026.12.8) that applies to the Lenovo Smart Display.
+### From upstream's [crown-2026.12.8](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite/releases/tag/crown-2026.12.8)
+- Fixed: **pryond loads Pryon libraries with extra dependencies** ([kiosk-satellite#2146](https://github.com/jxlarrea/kiosk-satellite/issues/2146)). pryond loaded a fixed list of 14 helper libraries before `libpryon.so`, so a Pryon dump from a newer Fire OS build that also linked `libace_common.so` and `libacenna_client.so` reported `"available":true` in `pryond status` and then failed to load. pryond now reads each library's `DT_NEEDED` dependencies directly, reports any missing dependency in `pryond status`, loads every non-system dependency from `/data/pryon/lib` in order and writes load errors to logcat under `pryond`.
 
 ### Fixed
 - 10-inch display: touch is no longer turned by 90 degrees. By [jbergler](https://github.com/jbergler).
