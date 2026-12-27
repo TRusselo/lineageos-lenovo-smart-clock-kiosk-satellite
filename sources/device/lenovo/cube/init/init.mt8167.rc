@@ -51,7 +51,25 @@ on boot
     # work as a host.
     setprop service.adb.tcp.port 5555
 
+# The installer's note for the first start (cube-setup.sh): before Android
+# reads its own settings, and again when it can join a network.
+service cube_setup_early /vendor/bin/cube-setup early
+    user root
+    group root
+    disabled
+    oneshot
+
+service cube_setup_late /vendor/bin/cube-setup late
+    user root
+    group root
+    disabled
+    oneshot
+
+on property:ro.persistent_properties.ready=true
+    start cube_setup_early
+
 on property:sys.boot_completed=1
+    start cube_setup_late
     # Tell the bootloader this slot starts.
     exec_background - root root -- /system/bin/bootctl mark-boot-successful
 

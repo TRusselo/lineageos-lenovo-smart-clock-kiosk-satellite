@@ -121,6 +121,7 @@ PRODUCT_PACKAGES += \
 # Init. The kernel's device tree names no partitions to mount, so Android's
 # first stage takes them from the fstab in the root.
 PRODUCT_PACKAGES += \
+    cube-setup \
     init.mt8167.rc \
     init.mt8167.usb.rc
 

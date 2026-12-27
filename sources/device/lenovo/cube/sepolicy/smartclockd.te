@@ -1,3 +1,4 @@
+# The speaker amplifier, the microphones and the buttons.
 type smartclockd, domain;
 type smartclockd_exec, exec_type, vendor_file_type, file_type;
 init_daemon_domain(smartclockd)

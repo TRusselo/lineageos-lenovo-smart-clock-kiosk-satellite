@@ -1,0 +1,4 @@
+# The installer's note for the first start.
+type cube_setup, domain;
+type cube_setup_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(cube_setup)

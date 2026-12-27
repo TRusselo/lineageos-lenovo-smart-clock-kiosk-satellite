@@ -22,3 +22,9 @@ sh_binary {
     src: "cube-btmac.sh",
     vendor: true,
 }
+
+sh_binary {
+    name: "cube-setup",
+    src: "cube-setup.sh",
+    vendor: true,
+}

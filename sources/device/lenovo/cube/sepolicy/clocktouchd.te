@@ -1,3 +1,7 @@
-type clocktouchd, domain;
+# Taps on the case. Any app may use its socket, as the service intends.
+type clocktouchd, domain, mlstrustedsubject;
 type clocktouchd_exec, exec_type, vendor_file_type, file_type;
+type clocktouch_socket, file_type, mlstrustedobject;
 init_daemon_domain(clocktouchd)
+
+unix_socket_connect(untrusted_app_all, clocktouch, clocktouchd)
