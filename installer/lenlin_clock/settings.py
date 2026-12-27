@@ -1,0 +1,78 @@
+"""Kiosk Satellite's settings. Its own web page exports them before the clock is erased, and imports them after."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import re
+import time
+
+import requests
+
+from lenlin_clock.android import KIOSK, locate, ready, shell
+from lenlin_clock.engine import Step
+
+PORT = 2324
+PREFS = f"/data/data/{KIOSK}/shared_prefs/FlutterSharedPreferences.xml"
+SECRET = re.compile(r'name="flutter\.ks\.secret\.remote_auth">([^<]+)<')
+# The clock's microphone chip runs at 0 dB. With +24 dB, Kiosk Satellite hears normal speech across a room.
+MIC_GAIN_DB = 24
+MIC_SECONDS = 90
+MIC_TIP = f"If the clock hears you badly: Kiosk Satellite's settings, voice, microphone gain +{MIC_GAIN_DB} dB."
+
+
+def page(address: str) -> str:
+    return f"http://{address}:{PORT}"
+
+
+class SaveSettingsStep(Step):
+    name = "save"
+    title = "Save Kiosk Satellite's settings"
+
+    def run(self, ctx) -> None:
+        locate(ctx)
+        if KIOSK not in shell(ctx, f"pm path {KIOSK}", check=False):
+            ctx.ui.say("Kiosk Satellite is not on this clock, so there is nothing to save.")
+            return
+        ctx.ui.alert("The next steps erase everything on the clock.")
+        ctx.ui.say(f"To keep Kiosk Satellite's settings, open {page(ctx.state['ip'])} in a browser on this computer and export them there. You "
+                   "import the file on the same page at the end.")
+        ctx.ui.ask("Press Enter when you have the file, or to go on without it: ")
+
+
+def token(secret: str, now: float) -> str:
+    """What Kiosk Satellite's web page gives after a sign-in, for 10 minutes."""
+    text = base64.urlsafe_b64encode(json.dumps({"exp": int(now * 1000) + 600_000}).encode()).decode()
+    return f"{text}.{base64.urlsafe_b64encode(hmac.new(secret.encode(), text.encode(), hashlib.sha256).digest()).decode()}"
+
+
+class MicStep(Step):
+    """Only for a Kiosk Satellite that was just installed, so it never changes a setting someone made."""
+    name = "microphone"
+    title = "Set the microphone's level"
+
+    def run(self, ctx) -> None:
+        ready(ctx)
+        end = ctx.clock() + MIC_SECONDS
+        with ctx.ui.busy("Setting the microphone's level"):
+            while True:
+                if self._set(ctx):
+                    ctx.ui.keep(f"Kiosk Satellite's microphone gain is +{MIC_GAIN_DB} dB.")
+                    return
+                if ctx.clock() >= end:
+                    break
+                ctx.sleep(5)
+        ctx.state["mic_tip"] = True         # the last page says how to do it
+
+    def _set(self, ctx) -> bool:
+        # The file also has tokens in it: only read, and never logged.
+        found = SECRET.search(shell(ctx, f"cat {PREFS}", check=False, log_output=False))
+        if not found:
+            return False
+        try:
+            r = requests.patch(f"{page(ctx.state['ip'])}/api/settings", json={"audio.mic_gain_db": MIC_GAIN_DB}, timeout=20,
+                               headers={"Authorization": "Bearer " + token(found.group(1), time.time())})
+            return r.status_code == 200 and not r.json().get("rejected")
+        except (requests.RequestException, ValueError):
+            return False

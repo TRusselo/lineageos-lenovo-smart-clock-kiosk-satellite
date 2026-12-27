@@ -1,0 +1,112 @@
+{
+  "_comment": "What lenlin-clock downloads besides LineageOS itself. Nothing here is hosted by this project. A file whose SHA-256 does not match is deleted.",
+  "entries": [
+    {
+      "id": "platform-tools-windows",
+      "url": "https://dl.google.com/android/repository/platform-tools_r36.0.0-win.zip",
+      "sha256": "12c2841f354e92a0eb2fd7bf6f0f9bf8538abce7bd6b060ac8349d6f6a61107c",
+      "size": 7138784,
+      "unpack": "zip",
+      "platform": "windows"
+    },
+    {
+      "id": "platform-tools-darwin",
+      "url": "https://dl.google.com/android/repository/platform-tools_r36.0.0-darwin.zip",
+      "sha256": "d3e9fa1df3345cf728586908426615a60863d2632f73f1ce14f0f1349ef000fd",
+      "size": 14186137,
+      "unpack": "zip",
+      "platform": "darwin"
+    },
+    {
+      "id": "platform-tools-linux",
+      "url": "https://dl.google.com/android/repository/platform-tools_r36.0.0-linux.zip",
+      "sha256": "0ead642c943ffe79701fccca8f5f1c69c4ce4f43df2eefee553f6ccb27cbfbe8",
+      "size": 7904253,
+      "unpack": "zip",
+      "platform": "linux"
+    },
+    {
+      "id": "mtkclient",
+      "url": "https://github.com/bkerler/mtkclient/archive/cd25cf9c1ff6d36e82697ac2c798e69e9cfb78c3.zip",
+      "sha256": "90af12d45023f7d8e2161910910351e2e9f2ab555401484e6f86f44fff0a21b2",
+      "size": 32332016,
+      "unpack": "zip",
+      "platform": null
+    },
+    {
+      "id": "cube-avb-unlock",
+      "url": "https://s3.us-east-1.wasabisys.com/filestash-buk/lenovo-cube/Cube-AVB-factory-Unlock.zip",
+      "mirrors": [
+        "https://web.archive.org/web/20261126022440id_/https://s3.us-east-1.wasabisys.com/filestash-buk/lenovo-cube/Cube-AVB-factory-Unlock.zip"
+      ],
+      "sha256": "37454a42e689bd5cfa8c5c759aa2f5a052af1abc3505e29e5c93786027a3198f",
+      "size": 5370378,
+      "unpack": "zip",
+      "platform": null
+    },
+    {
+      "id": "at_auth_unlock.py",
+      "url": "https://raw.githubusercontent.com/kortregt/lenovo-smart-clock-linux/e03d33f50651cc0766492b8eb89d90a53256d777/at_auth_unlock.py",
+      "sha256": "26042b878c9816d81b710c5aecb555359048857923b4179d1f4cad921ae7dd8b",
+      "size": 19949,
+      "unpack": null,
+      "platform": null
+    },
+    {
+      "id": "fbmulti.py",
+      "url": "https://raw.githubusercontent.com/S7ruc7ureV01d/lenovo-smart-clock-lineage/629df7e4d65501ad9f1b9906f8bbb53f55092382/tools/fbmulti.py",
+      "sha256": "11cd7744e8ebdc5d482c49523ac4cb3e61f8818814e99c7bc1827c1c763de19d",
+      "size": 1869,
+      "unpack": null,
+      "platform": null
+    },
+    {
+      "id": "uv-windows-x86_64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.11.7/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "fe0c7815acf4fc45f8a5eff58ed3cf7ae2e15c3cf1dceadbd10c816ec1690cc1",
+      "size": 23572531,
+      "unpack": "zip",
+      "platform": "windows-x86_64"
+    },
+    {
+      "id": "uv-darwin-arm64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.11.7/uv-aarch64-apple-darwin.tar.gz",
+      "sha256": "66e37d91f839e12481d7b932a1eccbfe732560f42c1cfb89faddfa2454534ba8",
+      "size": 20839135,
+      "unpack": "tar.gz",
+      "platform": "darwin-arm64"
+    },
+    {
+      "id": "uv-darwin-x86_64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.11.7/uv-x86_64-apple-darwin.tar.gz",
+      "sha256": "0a4bc8fcde4974ea3560be21772aeecab600a6f43fa6e58169f9fa7b3b71d302",
+      "size": 22522163,
+      "unpack": "tar.gz",
+      "platform": "darwin-x86_64"
+    },
+    {
+      "id": "uv-linux-x86_64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.11.7/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "6681d691eb7f9c00ac6a3af54252f7ab29ae72f0c8f95bdc7f9d1401c23ea868",
+      "size": 24249861,
+      "unpack": "tar.gz",
+      "platform": "linux-x86_64"
+    },
+    {
+      "id": "uv-linux-aarch64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.11.7/uv-aarch64-unknown-linux-gnu.tar.gz",
+      "sha256": "f2ee1cde9aabb4c6e43bd3f341dadaf42189a54e001e521346dc31547310e284",
+      "size": 22739428,
+      "unpack": "tar.gz",
+      "platform": "linux-aarch64"
+    },
+    {
+      "id": "fdroid",
+      "url": "https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk",
+      "sha256": "dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959",
+      "size": 12774751,
+      "unpack": null,
+      "platform": null
+    }
+  ]
+}

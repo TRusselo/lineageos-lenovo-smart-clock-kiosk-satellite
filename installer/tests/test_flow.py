@@ -1,430 +1,308 @@
-"""Whole runs, on a pretend display with a pretend person."""
+"""Whole runs, on a pretend clock with a pretend person."""
+import json
+import re
+import shutil
+import zipfile
+from pathlib import Path
+
 import pytest
 
-from lenlin.modes import Mode
-from tests.display import Display
+from lenlin_clock import misc
+from tests.clock import KEY, Clock, disk
 
-NEW = "2026.12.1"
+NEW = "2026.12.8-r1"
+ALL = ["system_a", "oem_a", "vendor_a", "boot_a", "vbmeta_a", "userdata", "misc"]
 
 
-def finished(ctx, display, slot="a"):
+def finished(ctx, clock):
     assert ctx.code == 0, ctx.ui.text
-    assert display.forbidden == []
-    assert display.active == slot and display.running() == NEW and display.mode == Mode.ADB
-    assert display.wifi == "HomeNet"
+    assert clock.forbidden == [] and clock.running == NEW and clock.wifi
     assert not ctx.paths.progress.exists()
+    assert not hasattr(clock, "asked_other")        # other devices on the network are left alone
 
 
-def writes(ctx):
-    keep = ("flash", "erase", "set_active", "at_auth")
-    return [" ".join(c.split()[3:5]) for c in ctx.runner.log if c.startswith("fastboot -s") and c.split()[3] in keep]
-
-
-@pytest.mark.parametrize("slot", "ab")
 @pytest.mark.parametrize("start", ["stock", "first"])
-def test_from_either_start_on_either_slot(setup, start, slot):
-    d = Display(start, slot=slot)
-    ctx = setup(d)
-    finished(ctx, d, slot)
-    assert d.kiosk and d.owner
-    assert writes(ctx) == [f"flash {p}_{slot}" for p in ("system", "vendor", "oem", "boot", "vbmeta")] + [
-        "erase userdata", f"set_active {slot}"]
+def test_from_either_start(setup, online, start):
+    c = Clock(start)
+    ctx = setup(c)
+    finished(ctx, c)
+    assert c.flashed == ALL and c.kiosk and c.owner and all(c.unlocked)
+    assert c.keys == {KEY} and c.wifi == "HomeNet"
+    assert c.props["persist.sys.timezone"] == "America/Toronto"
+    assert online.gains == [("http://192.0.2.7:2324/api/settings", {"audio.mic_gain_db": 24})]
+    assert c.misc == misc.build(b"")            # the network's password is gone from the clock's disk
 
 
-def test_stock_is_copied_first_and_can_be_skipped(setup):
-    d = Display("stock")
-    ctx = setup(d)
-    copy = ctx.paths.backup / "partitions"
-    assert (copy / "persist.bin").is_file() and not (copy / "userdata.bin").exists()
-    assert (ctx.paths.backup / "SHA256SUMS").is_file()
-    d = Display("stock")
-    ctx = setup(d, {"make the copy": "skip"}, folder="two")
-    finished(ctx, d)
-    assert not ctx.paths.backup.exists() and not any("EDL mode**" in b for b in ctx.ui.boxes)
+def test_the_password_is_written_down_nowhere(setup):
+    ctx = setup(Clock("stock"))
+    everything = ctx.ui.text + "\n".join(ctx.runner.log)
+    assert "hunter22" not in everything
+    assert not [p for p in ctx.paths.root.rglob("*") if p.is_file() and b"hunter22" in p.read_bytes()]
+    assert not [p for p in ctx.paths.root.rglob("misc*")]
 
 
-def test_first_firmware_needs_no_buttons(setup):
-    ctx = setup(Display("first"))
-    assert not any("VOLUME" in b for b in ctx.ui.boxes if not b.startswith("Plug the display's USB"))
-
-
-def test_settings_go_through_the_web_page(setup):
-    d = Display("first")
-    ctx = setup(d)
+def test_first_firmware_needs_no_buttons_and_its_settings_are_offered(setup):
+    ctx = setup(Clock("first"))
+    assert not any("VOLUME" in b for b in ctx.ui.boxes)
     lines = ctx.ui.lines
     export = next(i for i, l in enumerate(lines) if "http://192.0.2.7:2324" in l and "export" in l)
-    assert export < next(i for i, l in enumerate(lines) if "Erasing the old data" in l)
+    assert export < next(i for i, l in enumerate(lines) if "[busy] Installing LineageOS" in l)
     assert "Import your exported settings" in "\n".join(lines[export + 1:])
 
 
-def test_all_questions_come_before_the_first_download(setup, online):
-    d = Display("first")
-    ctx = setup(d)
-    lines = ctx.ui.lines
-    last = max(i for i, l in enumerate(lines) if l.startswith("[ask]") and ("Wi-Fi" in l or "repartition" in l))
-    assert last < next(i for i, l in enumerate(lines) if "Download LineageOS" in l)
+def test_a_clock_that_does_not_go_to_fastboot_by_itself(setup):
+    c = Clock("first")
+    c.enters_fastboot = c.leaves_fastboot = False
+    ctx = setup(c)
+    finished(ctx, c)
+    assert any("VOLUME UP" in b for b in ctx.ui.boxes) and any("Hold no buttons" in b for b in ctx.ui.boxes)
 
 
-def test_a_tablet(setup):
-    d = Display("first")
-    ctx = setup(d, {"F-Droid": "yes"}, argv=["--no-kiosk"])
-    finished(ctx, d)
-    assert not d.kiosk and d.props["persist.echo.ks_install"] == "0"
-    log = ctx.runner.log
-    off = next(i for i, c in enumerate(log) if "setprop persist.echo.ks_install 0" in c)
-    assert off < next(i for i, c in enumerate(log) if "wifi connect" in c)
-    assert any("max_cached_processes 12" in c for c in log) and any(" install -r" in c for c in log)
-    assert "Kiosk Satellite's settings" not in " ".join(ctx.ui.titles)
+def test_all_questions_come_before_the_first_download(setup):
+    lines = setup(Clock("stock")).ui.lines
+    asked = [i for i, l in enumerate(lines) if l.startswith("[ask]")]
+    assert max(asked) < next(i for i, l in enumerate(lines) if l.startswith("[screen] Download"))
 
 
-@pytest.mark.parametrize("args", [[], ["--no-kiosk"]])
-def test_the_app_store_is_offered_to_kiosks_and_tablets(setup, args):
-    ctx = setup(Display("first"), argv=args)
-    assert ctx.code == 0 and "F-Droid" in " ".join(ctx.ui.asked)
-    assert not any(" install -r" in c for c in ctx.runner.log)
-    d = Display("first")
-    ctx = setup(d, {"F-Droid": "yes"}, argv=args, folder="two")
-    finished(ctx, d)
-    assert sum(" install -r" in c for c in ctx.runner.log) == 1 and d.kiosk == (not args)
+def test_nothing_happens_without_a_yes(setup):
+    for start in ("stock", "first"):
+        c = Clock(start)
+        ctx = setup(c, {"Type install if": ""}, folder=start)
+        assert ctx.code == 1 and c.flashed == [] and "Nothing was changed" in ctx.ui.text
 
 
-def test_lineage_can_be_kept(setup):
-    d = Display("lineage")
-    ctx = setup(d)
-    assert ctx.code == 0 and not d.erased and writes(ctx) == []
+def test_lineage_is_kept_as_it_is(setup, online):
+    c = Clock("lineage")
+    ctx = setup(c, {"Wi-Fi name": ""})
+    assert ctx.code == 0 and c.flashed == [] and c.boots == 1 and online.gains == []
 
 
-def test_lineage_can_be_reinstalled(setup):
-    d = Display("lineage")
-    ctx = setup(d, {"type reinstall": "reinstall"})
-    finished(ctx, d)
-    assert d.erased
+def test_an_update_keeps_everything(setup, online):
+    c = Clock("lineage")
+    ctx = setup(c, {"type update or reinstall": "update", "Wi-Fi name": ""})
+    finished(ctx, c)
+    assert c.flashed == ALL[:5] and c.kiosk and online.gains == []
+    assert "export" not in ctx.ui.text
+
+
+def test_lineage_can_be_installed_again(setup):
+    c = Clock("lineage")
+    ctx = setup(c, {"type update or reinstall": "reinstall"})
+    finished(ctx, c)
+    assert c.flashed == ALL and "export them" in ctx.ui.text
+
+
+def test_a_tablet(setup, online):
+    c = Clock("stock")
+    ctx = setup(c, {"F-Droid": "yes"}, argv=["--no-kiosk"])
+    finished(ctx, c)
+    assert not c.kiosk and c.props["persist.echo.ks_install"] == "0" and online.gains == []
+    assert any("max_cached_processes 12" in l for l in ctx.runner.log) and any(" install -r" in l for l in ctx.runner.log)
 
 
 def test_a_kiosk_becomes_a_tablet_only_by_erasing(setup):
-    d = Display("lineage")
-    ctx = setup(d, argv=["--no-kiosk"])
-    assert ctx.code == 1 and not d.erased and "Nothing was changed" in ctx.ui.text
-    d = Display("lineage")
-    finished(setup(d, {"Type reinstall": "reinstall"}, argv=["--no-kiosk"], folder="two"), d)
-    assert not d.kiosk
+    c = Clock("lineage")
+    ctx = setup(c, argv=["--no-kiosk"])
+    assert ctx.code == 1 and c.flashed == [] and "Nothing was changed" in ctx.ui.text
+    c = Clock("lineage")
+    finished(setup(c, {"Type reinstall": "reinstall"}, argv=["--no-kiosk"], folder="two"), c)
+    assert not c.kiosk
 
 
-def test_a_tablet_becomes_a_kiosk_without_erasing(setup):
-    d = Display("lineage")
-    d.kiosk = d.owner = False
-    d.props["persist.echo.ks_install"] = "0"
-    ctx = setup(d, argv=["--kiosk"])
-    assert ctx.code == 0 and d.owner and not d.erased
+@pytest.mark.parametrize("argv, kiosk", [([], False), (["--kiosk"], True)])
+def test_a_tablet_stays_one_unless_asked(setup, argv, kiosk):
+    c = Clock("lineage")
+    c.kiosk = c.owner = False
+    c.props["persist.echo.ks_install"] = "0"
+    ctx = setup(c, {"Wi-Fi name": ""}, argv=argv)
+    assert ctx.code == 0 and c.kiosk == kiosk and c.flashed == []
 
 
-def test_a_tablet_stays_one(setup):
-    d = Display("lineage")
-    d.kiosk = d.owner = False
-    d.props["persist.echo.ks_install"] = "0"
-    ctx = setup(d)
-    assert ctx.code == 0 and not d.kiosk
+@pytest.mark.parametrize("name, password", [("HomeNet", "wrongpass"), ("", None)])
+def test_the_network_can_be_chosen_on_the_clock(setup, name, password):
+    c = Clock("stock")
+    ctx = setup(c, {"Wi-Fi name": name, "Password": password})
+    finished(ctx, c)
+    assert c.flashed == ALL
 
 
-def test_an_account_on_the_display_is_explained(setup):
-    d = Display("lineage")
-    d.kiosk = d.owner = False
-    d.props["persist.echo.ks_install"], d.accounts = "0", True
-    ctx = setup(d, argv=["--kiosk"])
-    assert ctx.code == 0 and "account" in ctx.ui.text
+def test_a_password_that_cannot_be_right_is_asked_again_at_once(setup):
+    c = Clock("stock")
+    ctx = setup(c, {"Password": ["short", "hunter22"]})
+    finished(ctx, c)
+    assert "8 to 63" in ctx.ui.text and c.boots == 1
 
 
-def test_wrong_password_asks_again_and_shows_nothing(setup):
-    d = Display("first")
-    ctx = setup(d, {"Password (": "wrongpass", "Type the password again": "hunter22"})
-    finished(ctx, d)
-    assert "hunter22" not in "\n".join(ctx.runner.log) and "wrongpass" not in "\n".join(ctx.runner.log)
+def test_a_network_without_a_password(setup):
+    c = Clock("stock")
+    finished(setup(c, {"Wi-Fi name": "Open", "Password": ""}), c)
+    assert c.wifi == "Open"
 
 
-def test_wifi_on_the_screen(setup):
-    d = Display("first")
-    ctx = setup(d, {"Wi-Fi name": ""})
-    finished(ctx, d)
-    assert any("Choose your Wi-Fi" in b for b in ctx.ui.boxes)
+def test_a_network_that_hides_the_clock(setup):
+    c = Clock("stock")
+    c.listed = False
+    ctx = setup(c)
+    finished(ctx, c)
+    assert any("IP address" in b for b in ctx.ui.boxes)
 
 
-def test_ten_inch_and_other_devices_are_refused(setup):
-    d = Display("stock")
-    d.hash = "0" * 32
-    ctx = setup(d)
-    assert ctx.code == 1 and "10-inch" in ctx.ui.text and "lenovo-display-ha-kiosk" in ctx.ui.text and writes(ctx) == []
+def test_a_wrong_address_is_not_touched(setup):
+    c = Clock("first")
+    ctx = setup(c, {"address, or Enter for Lenovo": ["192.0.2.99", "300.1.1.1", "192.0.2.55", "192.0.2.7"]})
+    assert ctx.code == 0 and c.running == NEW
+    text = ctx.ui.text
+    assert "is not a Lenovo Smart Clock" in text and "0 to 255" in text and "Nothing answers at 192.0.2.55" in text
 
 
-TEN_INCH = "d297f657599cca07f365a13dfa8d3ec6"
+def test_a_clock_that_another_computer_set_up(setup):
+    c = Clock("first")
+    c.keys = {"another computer"}
+    ctx = setup(c, {"address, or Enter for Lenovo": "192.0.2.7", "Type erase": "erase"})
+    finished(ctx, c)
+    assert "export them first" in ctx.ui.text and not any("make the copy" in a for a in ctx.ui.asked)
 
 
-def test_the_ten_inch_in_fastboot_is_started_to_see_what_it_runs(setup):
-    d = Display("lineage", layout="userdata at the end", chip=7634944, swapped=True)
-    d.hash = TEN_INCH
-    d.locked, d.mode = False, Mode.FASTBOOT
-    finished(setup(d, {"Type repartition": "repartition"}, command="repartition"), d)
+def test_a_clock_that_forgot_the_key_asks_on_its_screen(setup, monkeypatch):
+    from lenlin_clock import flash
+    monkeypatch.setattr(flash, "host_key", lambda ctx: "")
+    c = Clock("stock")
+    ctx = setup(c)
+    finished(ctx, c)
+    assert any("Tap **Allow**" in b for b in ctx.ui.boxes)
 
 
-def test_more_space_on_the_ten_inch(setup):
-    """Its bootloader swaps the IDs of the two slots in the first copy of the table only."""
-    from lenlin import table
-    d = Display("lineage", layout="userdata at the end", chip=7634944, swapped=True)
-    d.hash = TEN_INCH
-    ctx = setup(d, {"Type repartition": "repartition"}, command="repartition")
-    finished(ctx, d)
-    assert table.is_done(*d.table) == "a" and d.size("system_a") == 768 << 20
+def test_when_it_does_not_start_it_can_be_installed_again(setup):
+    c = Clock("stock")
+    c.boots_wrong = 1
+    ctx = setup(c, {"Type the clock's address, again": "again"})
+    finished(ctx, c)
+    assert c.flashed == ALL * 2
 
 
-def test_a_display_without_a_hardware_id_is_asked_about(setup):
-    d = Display("stock")
-    d.hash = ""
-    assert setup(d).code == 1
-    d = Display("stock")
-    d.hash = ""
-    finished(setup(d, {"Type 8501": "8501"}, folder="two"), d)
-
-
-def test_the_2018_bootloader_needs_force_and_the_word(setup):
-    d = Display("stock")
-    d.bootloader = "2018"
-    ctx = setup(d)
-    assert ctx.code == 1 and "--force" in ctx.ui.text and writes(ctx) == [] and d.locked
-    assert setup(d, argv=["--force"], folder="two").code == 1 and d.locked
-    finished(setup(d, {"Type force": "force"}, argv=["--force"], folder="three"), d)
-
-
-def test_force_lifts_nothing_else(setup):
-    d = Display("stock")
-    d.hash, d.bootloader = "0" * 32, "2018"
-    ctx = setup(d, {"Type force": "force"}, argv=["--force"])
-    assert ctx.code == 1 and writes(ctx) == []
-
-
-def test_a_start_that_fails_is_installed_again_once(setup):
-    d = Display("first")
-    d.never_starts = {"a"}
-    real, seen = d.start, []
-
-    def start(gap=3.0):
-        seen.append(d.active)
-        if len(seen) > 1:
-            d.never_starts = set()
-        real(gap)
-    d.start = start
-    finished(setup(d), d)
-
-
-def test_a_slot_that_never_starts_offers_the_other_one(setup):
-    d = Display("stock")
-    d.never_starts = {"a"}
-    ctx = setup(d, {"Type old": "old"})
-    assert ctx.code == 1 and d.active == "b" and d.forbidden == [] and "other system" in ctx.ui.text
-
-
-def test_a_slot_that_never_starts_ends_in_a_report(setup):
-    d = Display("first")
-    d.never_starts = {"a"}
-    ctx = setup(d)
-    assert ctx.code == 1 and list(ctx.paths.root.glob("report-*.zip")) and "/issues/new" in ctx.ui.text
-    assert d.fastboot_reachable
-
-
-def test_a_rerun_after_falling_back_keeps_the_slot(setup):
-    d = Display("first", slot="b")
-    d.never_starts = {"b"}
-    assert setup(d).code == 1
-    d.never_starts, d.active = set(), "a"
-    d.buttons(Mode.FASTBOOT)
-    finished(setup(d), d, "b")
-
-
-def test_a_rerun_asks_nothing_twice(setup):
-    d = Display("first")
-    d.never_starts = {"a"}
-    setup(d)
-    d.never_starts = set()
-    ctx = setup(d)
-    finished(ctx, d)
-    assert not any("repartition" in q or "Wi-Fi name" in q for q in ctx.ui.asked)
-
-
-def test_the_numbers_never_change_in_a_run(setup):
-    ctx = setup(Display("stock"), {"Type repartition": "repartition"})
-    totals = {l.split("/")[1].split("]")[0] for l in ctx.ui.lines if l.startswith("[") and "/" in l.split("]")[0]}
-    assert len(totals) == 1
-
-
-@pytest.mark.parametrize("slot", "ab")
-@pytest.mark.parametrize("layout", ["userdata in the middle", "userdata at the end", "userdata to the last sector"])
-def test_repartitioning(setup, slot, layout):
-    from lenlin import table
-    d = Display("first", slot=slot, layout=layout)
-    ctx = setup(d, {"Type repartition": "repartition"})
-    finished(ctx, d, slot)
-    assert table.is_done(*d.table) == slot and d.size(f"system_{slot}") == 768 << 20
-    assert len(writes(ctx)) == 14
-
-
-def test_repartitioning_a_chip_bigger_than_its_table(setup):
-    """The kitchen display: the second copy is where the first one says, not at the end of the chip."""
-    from lenlin import table
-    d = Display("stock", layout="userdata at the end", chip=7634944)
-    tail = d.tail
-    ctx = setup(d, {"Type repartition": "repartition"})
-    finished(ctx, d)
-    assert table.is_done(*d.table) == "a" and d.tail == tail and len(writes(ctx)) == 14
-
-
-def test_more_space_on_a_display_that_runs(setup):
-    """lenlin repartition, on the kitchen display's chip."""
-    from lenlin import table
-    d = Display("lineage", layout="userdata at the end", chip=7634944)
-    ctx = setup(d, {"Type repartition": "repartition", "type erase": "erase"}, command="repartition")
-    finished(ctx, d)
-    assert table.is_done(*d.table) == "a" and d.kiosk and d.owner
-    for question in ("Wi-Fi name", "Fixed address", "F-Droid"):        # all of it is erased too
-        assert any(question in q for q in ctx.ui.asked), question
-
-
-@pytest.mark.parametrize("copy", [0, 1])
-def test_power_cut_while_the_table_is_written(setup, copy):
-    """Between the two copies the display still starts, with one new copy or a damaged one."""
-    from lenlin import table
-    answers = {"Type repartition": "repartition"}
-    big = {"layout": "userdata at the end", "chip": 7634944}
-    log = setup(Display("lineage", **big), answers, command="repartition", folder="count").runner.log
-    counted = [c for c in log if c.split()[1:2] not in (["devices"], ["kill-server"])]
-    at = [i for i, c in enumerate(counted, 1) if "of=/dev/block/mmcblk0" in c][copy]
-    d = Display("lineage", **big)
-    ctx = setup(d, answers, "power_cut", at, command="repartition", folder="cut")
-    if ctx.code:
-        d.plugged = True
-        ctx = setup(d, answers, command="repartition", folder="cut")
-    finished(ctx, d)
-    assert table.is_done(*d.table) == "a", ctx.ui.text
-
-
-def test_partitions_that_stay_are_not_ticked_off(setup):
-    from lenlin import table
-    from tests.gpt import make
-    d = Display("first")
-    d.table = list(make([(n, f, l + 8 if n == "limits" else l)
-                         for n, f, l in table.LAYOUTS["userdata in the middle"].old]))
-    ctx = setup(d, {"Type repartition": "repartition"})
-    finished(ctx, d)
-    for title in ("Give LineageOS the other system's space", "Install LineageOS in the new space",
-                  "Start LineageOS from the new space"):
-        assert f"Skipped: {title}." in ctx.ui.text and title not in ctx.ui.finished
-    assert "Already done" not in ctx.ui.text
-    after = ctx.ui.text[ctx.ui.text.index("Good to know"):]
-    assert "The partitions were not changed" in after and "not in a layout this tool knows" in after
-
-
-def test_repartitioning_a_done_display_installs_once(setup):
-    from lenlin import table
-    d = Display("lineage", slot="b")
-    d.table = list(table.new_table(*d.table, "b"))
-    ctx = setup(d, {"type reinstall": "reinstall", "Type repartition": "repartition"})
-    finished(ctx, d, "b")
-    assert len(writes(ctx)) == 7
-
-
-def test_a_small_slot_is_never_chosen(setup):
-    from lenlin import table
-    d = Display("lineage", slot="b")
-    d.table = list(table.new_table(*d.table, "b"))
-    d.active = "a"
-    d.buttons(Mode.FASTBOOT)
-    ctx = setup(d, {"Type force": "force"})
-    assert d.forbidden == [] and all("_a" not in w for w in writes(ctx) if w.startswith("flash"))
-
-
-def test_unknown_partitions_are_left_alone(setup):
-    from tests.gpt import make
-    from lenlin import table
-    d = Display("first")
-    layout = [(n, f, l + 8 if n == "limits" else l) for n, f, l in table.LAYOUTS["userdata in the middle"].old]
-    d.table = list(make(layout))
-    before = list(d.table)
-    ctx = setup(d, {"Type repartition": "repartition"})
-    finished(ctx, d)
-    assert d.table == before and len(writes(ctx)) == 7
-
-
-def test_wake_word_files(setup, tmp_path):
-    folder = tmp_path / "my files"
-    (folder / "lib").mkdir(parents=True)
-    (folder / "lib/libpryon.so").write_text("x")
-    (folder / "models/one").mkdir(parents=True)
-    (folder / "models/one/pryon.manifest").write_text("x")
-    (folder / "locales.txt").write_text("en-US one")
-    d = Display("first")
-    ctx = setup(d, argv=["--wakeword", str(folder)])
-    finished(ctx, d)
-    assert "/data/pryon/models/one/pryon.manifest" in d.files and "/data/pryon/locales.txt" in d.files
-    ctx = setup(Display("first"), argv=["--wakeword", str(tmp_path / "none")], folder="two")
-    assert ctx.code == 0 and "not a folder" in ctx.ui.text
-
-
-def test_no_internet_waits_for_the_person(setup, online):
-    online.down = 2
-    d = Display("first")
-    ctx = setup(d)
-    finished(ctx, d)
-    assert "internet" in ctx.ui.text
-
-
-@pytest.mark.parametrize("system, change, args", [
-    ("stock", {}, []), ("first", {}, []), ("first", {}, ["--no-kiosk"]), ("lineage", {"mode": Mode.RECOVERY}, []),
-    ("first", {"never_starts": {"a"}, "mode": Mode.FASTBOOT}, [])])
-def test_nothing_is_erased_without_a_typed_word(setup, system, change, args):
-    d = Display(system)
-    vars(d).update(change)
-    ctx = setup(d, {"Type install": ""}, argv=args)
-    assert ctx.code == 1 and not d.erased and writes(ctx) == [] and "Nothing was changed" in ctx.ui.text
-
-
-def test_a_kiosk_that_does_not_install_ends_in_words(setup):
-    d = Display("first")
-    d.no_store = True
-    ctx = setup(d)
-    assert ctx.code == 1 and d.starts >= 2 and "/issues/new" in ctx.ui.text
+@pytest.mark.parametrize("other", ["phone", "clock"])
+def test_nothing_is_sent_while_two_devices_are_there(setup, other):
+    c = Clock("stock")
+    c.other_usb = other
+    ctx = setup(c)
+    finished(ctx, c)
+    assert "More than one device" in ctx.ui.text
 
 
 def test_a_fixed_address(setup):
-    d = Display("first")
-    ctx = setup(d, {"Fixed address": "192.0.2.50", "Gateway": "192.0.2.1"})
-    finished(ctx, d)
-    assert d.address == "192.0.2.50" and "http://192.0.2.50:2324" in ctx.ui.text
+    c = Clock("first")
+    ctx = setup(c, {"Fixed address": "192.0.2.50", "Gateway": "192.0.2.1"})
+    finished(ctx, c)
+    assert c.address == "192.0.2.50" and "http://192.0.2.50:2324" in ctx.ui.text
 
 
-@pytest.mark.parametrize("updater, says", [(True, "Settings > System > Updater"), (False, "no update app yet")])
-def test_a_tablet_is_told_how_it_gets_updates(setup, updater, says):
-    d = Display("first")
-    d.updater = updater
-    assert says in setup(d, argv=["--no-kiosk"]).ui.text
+def test_wake_words_and_a_bad_folder(setup, tmp_path):
+    files = tmp_path / "words"
+    (files / "lib").mkdir(parents=True)
+    (files / "models" / "one").mkdir(parents=True)
+    for f in ("lib/libpryon.so", "models/one/pryon.manifest", "locales.txt"):
+        (files / f).touch()
+    ctx = setup(Clock("lineage"), {"Wi-Fi name": ""}, argv=["--wakeword", files])
+    assert ctx.code == 0 and "wake words are ready" in ctx.ui.text
+    ctx = setup(Clock("lineage"), argv=[tmp_path], command="wakeword", folder="two")
+    assert ctx.code == 1 and "cannot be used" in ctx.ui.text
+
+
+def test_another_network_later(setup):
+    c = Clock("lineage")
+    ctx = setup(c, {"Wi-Fi name": "Other", "Password": "password2"}, command="wifi")
+    assert ctx.code == 0 and c.wifi == "Other" and "password2" not in "\n".join(ctx.runner.log)
+    c = Clock("lineage")
+    ctx = setup(c, {"Wi-Fi name": "Other", "Password": "notthisone"}, command="wifi", folder="two")
+    assert ctx.code == 0 and c.wifi == "HomeNet" and "could not join Other" in ctx.ui.text
+
+
+def test_status(setup):
+    assert "2026.12.37, device owner" in setup(Clock("lineage"), command="status").ui.text
+    assert setup(Clock("first"), command="status", folder="two").code == 1
+
+
+def test_a_stopped_run_goes_on_and_asks_only_for_the_password(setup, online):
+    c = Clock("stock")
+    online.down = 0
+    ctx = setup(c, fault="blocked", at=None)
+    finished(ctx, c)
+    c = Clock("stock")
+    c.unlocked = [False, False]
+    ctx = setup(c, {"Password": "hunter22"}, folder="stop")
+    saved = {"done": ["tools", "find", "download"], "state": {
+        "start": "stock", "answers": {"install": True, "erase": True, "ssid": "HomeNet", "zone": "UTC", "tablet": False}}}
+    c = Clock("stock")
+    folder = ctx.paths.root.parent / "again"
+    folder.mkdir()
+    (folder / "progress.json").write_text(json.dumps(saved))
+    ctx = setup(c, folder="again")
+    finished(ctx, c)
+    assert [a for a in ctx.ui.asked if "Password" not in a] == [] and len(ctx.ui.asked) == 1
+
+
+def test_no_internet_is_said_and_tried_again(setup, online):
+    online.down = 2
+    c = Clock("stock")
+    ctx = setup(c)
+    finished(ctx, c)
+    assert "could not reach the internet" in ctx.ui.text
+
+
+def test_a_copy_first_and_back_again(setup):
+    c = Clock("stock")
+    ctx = setup(c, {"make the copy": ""})
+    finished(ctx, c)
+    copy = ctx.paths.backup
+    assert (copy / "SHA256SUMS").is_file() and not (copy / "full_user.bin").exists()
+    ctx = setup(c, {"Type restore": "restore"}, command="restore")
+    assert ctx.code == 0, ctx.ui.text
+    assert c.forbidden == [] and len(c.restored) == 14
+    assert c.restored["misc"] == bytes([17]) * 8192
+    # As the zip the first project made, and only for the clock it came from.
+    packed = copy.parent / "old-backup.zip"
+    with zipfile.ZipFile(packed, "w") as z:
+        for f in copy.iterdir():
+            z.write(f, f.name)
+    other = Clock("first")
+    other.disk = disk(2)
+    ctx = setup(other, {"Type restore": "restore"}, command="restore", argv=[packed], folder="two")
+    assert ctx.code == 1 and "different clock" in ctx.ui.text and not hasattr(other, "restored")
+    ctx = setup(c, {"Type restore": "restore"}, command="restore", argv=[packed], folder="three")
+    assert ctx.code == 0
+    data = next(copy.glob("*.zst"))
+    data.write_bytes(data.read_bytes()[:-5])
+    ctx = setup(c, {"Type restore": "restore"}, command="restore", folder="work")
+    assert ctx.code == 1 and "cannot be put back" in ctx.ui.text
+    shutil.rmtree(copy)
+
+
+def test_a_file_without_a_signature_needs_a_word(setup, tmp_path):
+    rom = tmp_path / "rom.zip"
+    with zipfile.ZipFile(rom, "w") as z:
+        z.writestr("release.json", json.dumps({"device": "cube", "release": NEW, "sha256": {}}))
+    c = Clock("stock")
+    ctx = setup(c, argv=["--zip", rom])
+    assert ctx.code == 1 and c.flashed == [] and "no signature" in ctx.ui.text
+    c = Clock("stock")
+    finished(setup(c, {"Type unsigned": "unsigned"}, argv=["--zip", rom], folder="two"), c)
+
+
+def test_only_slot_a_user_storage_and_misc_can_be_written():
+    from lenlin_clock import flash, mtk
+    for part in ("boot_b", "lk_a", "tee_a", "preloader", "kb", "dkb", "proinfo", "nvram", "seccfg", "metadata", "frp"):
+        with pytest.raises(flash.ForbiddenCommand):
+            flash.assert_safe([("x", part)])
+    for command in ("w lk_a x", "w kb x", "wf x", "e userdata", "da seccfg unlock"):
+        with pytest.raises(mtk.ForbiddenCommand):
+            mtk.assert_safe(command)
 
 
 def test_every_page_the_tool_names_exists():
-    import re
-    from pathlib import Path
-
     root = Path(__file__).resolve().parents[2]
-    pages = {n for f in (root / "installer/lenlin").glob("*.py")
+    pages = {n for f in (root / "installer/lenlin_clock").glob("*.py")
              for n in re.findall(r'[^f] doc\("([^"]+)"(?:, "([^"]+)")?\)', f.read_text())}
     assert len(pages) >= 3
     for name, section in pages:
         text = (root / "docs/installer" / name).read_text()
         assert not section or re.search(rf"^#+ {section}$", text, re.M), (name, section)
-
-
-def test_the_dark_screen_is_explained_before_the_first_part(setup):
-    lines = setup(Display("first")).ui.lines
-    note = next(i for i, l in enumerate(lines) if "screen stays off" in l)
-    assert note < next(i for i, l in enumerate(lines) if "Installing part 1" in l)
-
-
-def test_the_time_zone_is_named(setup):
-    text = setup(Display("first")).ui.text
-    assert "Setting the time zone to match this computer: America/Toronto." in text
-    assert "change it later in LineageOS's settings" in text

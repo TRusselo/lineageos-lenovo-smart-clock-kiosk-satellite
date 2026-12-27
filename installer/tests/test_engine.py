@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from lenlin import downloads
-from lenlin.engine import explain
+from lenlin_clock import downloads
+from lenlin_clock.engine import explain
 
 
 def test_a_full_disk_says_how_full_and_where(tmp_path, monkeypatch):

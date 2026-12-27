@@ -1,123 +1,99 @@
-# Installing LineageOS on a Lenovo Smart Display 8 or 10
+# Installing LineageOS on a Lenovo Smart Clock
 
-`lenlin` (LENovo LINeage) does the whole installation from your computer. It tells you each time it needs you at the display. If anything goes wrong, run the same command again: it goes on where it stopped.
+`lenlin-clock` (LENovo LINeage) does the whole installation from your computer. It asks everything first, then works by itself and tells you each time it needs you at the clock. If anything goes wrong, run the same command again: it goes on where it stopped.
 
 It starts from either system:
-- **Lenovo's own system**, as the display came.
-- **The Android 8.1 system** of the earlier [display project](https://github.com/TRusselo/lenovo-display-ha-kiosk).
+- **Lenovo's own system**, as the clock came.
+- **The Android 8.1 system** of the earlier [clock project](https://github.com/TRusselo/lenovo-clock-ha-kiosk), which is the upgrade path.
 
-It is for the 8-inch display (**SD-8501F** on the label) and the 10-inch one (**SD-X701B**):
-
-| It runs now | 8-inch | 10-inch |
-|---|---|---|
-| LineageOS from this project | Yes | Yes |
-| The earlier project's system | Yes | Yes, done by one owner so far |
-| Lenovo's own system | Yes | New in 0.3.2, and not tried on a real display with this tool yet |
-
-From Lenovo's own system, it asks you to confirm the 10-inch display's label. The **SD-X501F** (the M10, sold in Japan) is a different display that nobody has tried: stop there if you have one.
+It is for the first Lenovo Smart Clock only, with **CD-24501F** on the label. The Smart Clock Essential and the Smart Clock 2 are other devices, and this would damage them.
 
 > [!CAUTION]
-> **It erases everything on the display.** The code and docs were written by an AI (Claude) with the author, and there is no warranty.
+> **This is new, and has not run on a real clock yet.** It has only run against simulated ones. It erases everything on the clock. The code and docs were written by an AI (Claude) with the author, and there is no warranty.
 
 ## 1. What you need
 
-- A USB **data** cable. Many cables only charge.
-- A Windows 10 or 11 PC, a Mac with an M1 chip or newer, or a Linux PC, with 6 GB free. Copying Lenovo's system takes 3 GB more.
-- About 20 minutes, or 30 with the copy.
-
-The display's USB-C port is under the rubber cover on its back. The plug points straight down, so let that end of the display hang over the edge of a table.
-
-<img width="500" alt="The back of the display: the USB cable is plugged in under the Lenovo logo and hangs over the edge of the table" src="usb-cable.jpeg" />
+- A USB **data** cable with a USB-A plug for the clock's own USB port, and whatever plug your computer has at the other end. Many cables only charge.
+- A Windows 10 or 11 PC, a Mac with an M1 chip or newer, or a Linux PC, with 6 GB free. Copying Lenovo's system takes 10 GB while it works.
+- **Wi-Fi that this computer is on too.** The clock's USB port is for accessories once Android runs, so the tool reaches the clock over the network.
+- About 20 minutes, or an hour with the copy.
 
 ## 2. Download it
 
 | Your computer | Download |
 |---|---|
-| Windows | [lenlin-windows-x86_64.zip](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases/download/installer/lenlin-windows-x86_64.zip) |
-| Mac | [lenlin-macos-arm64.zip](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases/download/installer/lenlin-macos-arm64.zip) |
-| Linux | [lenlin-linux-x86_64.zip](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases/download/installer/lenlin-linux-x86_64.zip) |
+| Windows | [lenlin-clock-windows-x86_64.zip](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases/download/installer/lenlin-clock-windows-x86_64.zip) |
+| Mac | [lenlin-clock-macos-arm64.zip](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases/download/installer/lenlin-clock-macos-arm64.zip) |
+| Linux | [lenlin-clock-linux-x86_64.zip](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases/download/installer/lenlin-clock-linux-x86_64.zip) |
 
 Unzip it into a folder of its own. Do the one-time [USB setup](drivers.md) on Windows and Linux.
 
 ## 3. Start it
 
-- **Windows:** open the `lenlin` folder and double-click `lenlin`. If Windows warns about it, choose **More info**, then **Run anyway**.
+- **Windows:** open the `lenlin-clock` folder and double-click `lenlin-clock`. If Windows warns about it, choose **More info**, then **Run anyway**.
 - **Mac:** open Terminal, type `cd ` with a space after it, drag the unzipped folder onto the window and press Return. Then:
 
   ```bash
-  xattr -dr com.apple.quarantine lenlin
-  ./lenlin/lenlin
+  xattr -dr com.apple.quarantine lenlin-clock
+  ./lenlin-clock/lenlin-clock
   ```
 
   The first line stops macOS from blocking a program that Apple has not checked.
 - **Linux:** open a terminal in the unzipped folder, then:
 
   ```bash
-  ./lenlin/lenlin
+  ./lenlin-clock/lenlin-clock
   ```
 
 ## 4. Follow it
 
-It asks its questions first. For most of them, Enter is the right answer:
-
 | Question | Enter means |
 |---|---|
+| The clock's address | It has Lenovo's own system. If it already runs Kiosk Satellite or LineageOS, type its address |
 | Erase and install | Stop. Type `install` to go on |
-| Copy Lenovo's system first (only from Lenovo's system) | Make the copy. It is the only way back to Lenovo's system, with `lenlin restore` |
-| [More space](../lenovo-smart-display-8-repartition.md) | Leave the partitions as they are |
-| Wi-Fi name and password | Choose the network on the display later |
+| Copy the clock first (only from Lenovo's system) | Make the copy. It is the only way back to Lenovo's system |
+| Wi-Fi name and password | Choose the network on the clock's screen later |
 | Fixed address | Automatic, from your router |
 | F-Droid, an app store with free and open apps | No app store |
 
-**You can also take the extra space later**, with `lenlin repartition` on a display that already runs LineageOS. That installs LineageOS again, but copies your apps and settings to your computer first and puts them back at the end.
+The Wi-Fi password is not shown, saved or logged. It goes onto the clock once, and the clock erases that note at its first start.
 
-A box marked **On the display** is your turn. It says which buttons to hold. The screen stays dark in fastboot and EDL mode, which is normal. A logo means the display started as usual: unplug it and try again.
+A box marked **On the clock** is your turn. It says which button to hold. The screen stays dark in fastboot and BROM mode, which is normal. A logo or a clock face means it started as usual: unplug it and try again.
 
-**Kiosk Satellite's settings.** If the display has Kiosk Satellite, the tool shows the address of its web page, `http://<the display's address>:2324`. Export your settings there before you go on, and import them on the same page at the end.
+**From the earlier clock project** no buttons should be needed: the tool restarts the clock into fastboot mode over Wi-Fi. Use the computer that set the clock up, because the clock only knows that one. The tool shows the address of Kiosk Satellite's web page, `http://<the clock's address>:2324`. Export your settings there before you go on, and import them on the same page at the end.
 
 ## A plain Android tablet
 
-`lenlin setup --no-kiosk` leaves Kiosk Satellite out. There are no Google apps. New versions show up in **Settings > System > Updater**, from the first release after 2026.12.1.
-
-To bring Kiosk Satellite back later, run `lenlin setup --kiosk`. To go from a kiosk to a tablet, everything on the display has to be erased again.
+`lenlin-clock setup --no-kiosk` leaves Kiosk Satellite out. There are no Google apps. To bring Kiosk Satellite back later, run `lenlin-clock setup --kiosk`. To go from a kiosk to a tablet, everything on the clock has to be erased again.
 
 A factory reset also brings Kiosk Satellite back.
 
 ## Later
 
-The commands below are typed in a terminal in the unzipped folder: `lenlin\lenlin` on Windows (type `cmd` in the folder's address bar for a terminal), `./lenlin/lenlin` on a Mac or Linux. The display has to be started and on USB.
+The commands below are typed in a terminal in the unzipped folder: `lenlin-clock\lenlin-clock` on Windows (type `cmd` in the folder's address bar for a terminal), `./lenlin-clock/lenlin-clock` on a Mac or Linux.
 
 | Command | What it does |
 |---|---|
-| `lenlin wifi` | Another Wi-Fi network, or a fixed address |
-| `lenlin repartition` | [More space](../lenovo-smart-display-8-repartition.md). It installs LineageOS again, and keeps your apps and settings unless you type `erase` |
-| `lenlin wakeword FOLDER` | Adds your own files for Amazon's wake words. None come with this project |
-| `lenlin status` | What the display says about itself |
-
-Updates need no computer. They show up in Home Assistant as the display's **Firmware** update.
-
-**The copy of your apps and settings** is in the folder `lenlin-files/your-data`. It has your passwords in it, so keep it private, and delete it once everything works. If the display does not start with the old data, the tool offers a fresh start. To be safe, export Kiosk Satellite's settings first too.
+| `lenlin-clock` | On a clock with LineageOS: type `update` for the newest version. Your apps and settings stay |
+| `lenlin-clock wifi` | Another Wi-Fi network, or a fixed address |
+| `lenlin-clock wakeword FOLDER` | Adds your own files for Amazon's wake words. None come with this project |
+| `lenlin-clock status` | What the clock says about itself |
 
 ## Going back to Lenovo's system
 
-**New, and not tried on a real display yet.** It has only run against simulated ones. If you use it, please [say how it went](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/issues/new).
+`lenlin-clock restore` puts the copy back that was made before the installation, from this same clock. It finds a copy made by this tool by itself, in `lenlin-clock-files/clock-backup`. For any other place, or the zip file the earlier project made: `lenlin-clock restore FOLDER`.
 
-`lenlin restore` puts Lenovo's own system back and locks the display again, also after repartitioning. It needs the copy that was made before the installation, from this same display:
-
-- a copy made by lenlin is found by itself, in `lenlin-files/lenovo-system`
-- for any other place, or the zip file of the [first project](https://github.com/TRusselo/lenovo-display-ha-kiosk): `lenlin restore FOLDER`
-
-It erases LineageOS and everything else on the display, takes about 10 minutes, and asks you to hold the buttons twice. The bootloader and the display's own keys are never written. Without a copy there is no way back.
+It erases LineageOS and everything else on the clock, and asks you to hold the button twice. The bootloader, the partition table and the clock's own keys are never written. Without a copy there is no way back.
 
 ## If something goes wrong
 
-- **It stops, or you closed it.** Run the same command again. `lenlin setup --restart` begins again from the start.
-- **The display does not show up on USB.** Unplug its USB cable, count to three and plug it back in. Then try another cable, or a USB-A port.
-- **LineageOS does not start.** The tool installs it a second time. If that does not help, it offers the display's other system when that one has worked before.
-- **The display shows nothing at all.** Unplug its power for three seconds. Fastboot and EDL mode are part of the display itself and do not depend on what is installed.
-- **Lenovo's first bootloader, from 2018.** Nobody has tried LineageOS on one, so the tool stops. `lenlin setup --force` goes on anyway.
+- **It stops, or you closed it.** Run the same command again. `lenlin-clock setup --restart` begins again from the start.
+- **The clock does not show up on USB.** Hold VOLUME UP before the power goes in, not after. Then try another cable or USB port.
+- **The tool does not find the clock on Wi-Fi.** If the clock shows a list of networks, choose yours there: the password had a typo. If it is connected, type its address into the tool. Some routers keep devices apart, often on a guest network.
+- **LineageOS does not start.** Type `again` when the tool offers it.
+- **The clock shows nothing at all.** Unplug its power for three seconds. Fastboot and BROM mode are part of the clock itself and do not depend on what is installed.
 
-Anything else: [open an issue](https://github.com/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/issues/new) and attach the `report-….zip` the tool made. It leaves out passwords, network names, addresses and serial numbers.
+Anything else: [open an issue](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/issues/new) and attach the `report-….zip` the tool made. It leaves out passwords, network names, addresses and serial numbers.
 
 ## From source
 
@@ -125,5 +101,5 @@ With [uv](https://docs.astral.sh/uv/) and a copy of this repository, on any comp
 
 ```bash
 cd installer
-uv run --no-project --with-requirements requirements.txt python -m lenlin
+uv run --no-project --with-requirements requirements.txt python -m lenlin_clock
 ```

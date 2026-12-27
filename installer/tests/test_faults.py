@@ -1,57 +1,48 @@
 """One thing goes wrong, at every command of a run. The run must finish by itself or end in words, and
-a second run must always bring the display to LineageOS."""
+a second run must always bring the clock to LineageOS."""
+import logging
+import traceback
+from pathlib import Path
+
 import pytest
 
-from lenlin import table
-from tests.display import Display
+from tests.clock import Clock
 
-KINDS = ("cable_out", "power_cut", "timeout", "garbage", "disk_full", "blocked", "computer_slept", "other_device",
-         "wrong_mode")
-RUNS = {"stock": ("stock", {}), "first": ("first", {}), "repartition": ("first", {"Type repartition": "repartition"}),
-        "tablet": ("first", {}), "more space": ("lineage", {"Type repartition": "repartition"})}
-BIG = {"layout": "userdata at the end", "chip": 7634944}       # the kitchen display
+KINDS = ("cable_out", "power_cut", "timeout", "garbage", "disk_full", "blocked", "computer_slept", "new_address",
+         "other_device", "wrong_mode")
+RUNS = {"stock": ("stock", {}, []), "first": ("first", {"Fixed address": "192.0.2.50"}, []), "tablet": ("stock", {}, ["--no-kiosk"]),
+        "update": ("lineage", {"type update or reinstall": "update", "Wi-Fi name": ""}, [])}
 
 
-def display(name):
-    return Display(RUNS[name][0], **(BIG if name == "more space" else {}))
+def mistakes(caplog) -> list:
+    """Where the tool's own errors came from, innermost first."""
+    found = []
+    for r in caplog.records:
+        if r.exc_info and (r.levelno >= logging.ERROR or "mistake" in str(r.msg % r.args if r.args else r.msg)):
+            frames = [f"{Path(f.filename).name}:{f.lineno}" for f in traceback.extract_tb(r.exc_info[2])][::-1]
+            found.append(f"{r.exc_info[0].__name__}: {str(r.exc_info[1])[:150]} at {' < '.join(frames[:7])}")
+    return found[:1]
 
 
-def command(name):
-    return "repartition" if name == "more space" else "setup"
-
-
-def argv(name):
-    return ["--no-kiosk"] if name == "tablet" else []
-
-
-PARTS = 6       # so that they can run next to each other
-
-
-@pytest.mark.parametrize("part", range(PARTS))
 @pytest.mark.parametrize("name", RUNS)
 @pytest.mark.parametrize("fault", KINDS)
-def test_every_fault_at_every_command(setup, name, fault, part):
-    answers = RUNS[name][1]
-    how = {"argv": argv(name), "command": command(name)}
-    total = setup(display(name), answers, folder="count", **how).runner.count
+def test_every_fault_at_every_command(setup, caplog, name, fault):
+    start, answers, argv = RUNS[name]
+    caplog.set_level(logging.INFO)
+    total = setup(Clock(start), answers, folder="count", argv=argv).runner.count
     bad = []
-    for at in range(1 + part, total + 1, PARTS):
-        d = display(name)
-        ctx = setup(d, answers, fault, at, folder=f"at{at}", **how)
+    for at in range(1, total + 1):
+        caplog.clear()
+        c = Clock(start)
+        ctx = setup(c, answers, fault, at, folder=f"at{at}", argv=argv)
         first = ctx.code
         if first != 0:
-            d.plugged, d.phone = True, False
-            ctx = setup(d, answers, folder=f"at{at}", **how)
-        text = ctx.ui.text
-        if len(bad) == 2:
-            break
-        what = [w for w, wrong in (("did not finish", ctx.code != 0), ("wrote what it must not", d.forbidden),
-                                   ("wrong system", d.running() != "2026.12.1"),
-                                   ("no more space", bool(answers) and not table.is_done(*d.table)),
-                                   ("lost their data", name == "more space" and d.data != "the owner's"),
-                                   ("Traceback", "Traceback" in text)) if wrong]
+            c.other_usb = False
+            ctx = setup(c, answers, folder=f"at{at}", argv=argv)
+        what = [w for w, wrong in (("did not finish", ctx.code != 0), ("wrote what it must not", c.forbidden),
+                                   ("wrong system", c.running != "2026.12.8-r1"), ("not our fault", "our mistake" in ctx.ui.text),
+                                   ("lost their data", name == "update" and "misc" in c.flashed),
+                                   ("asked another device", hasattr(c, "asked_other"))) if wrong]
         if what:
-            bad.append((at, first, what, d.forbidden, text[-300:]))
+            bad.append((at, first, what, c.forbidden, mistakes(caplog) or ctx.ui.text[-400:]))
     assert not bad, f"{len(bad)} of {total}: {bad[:3]}"
-
-

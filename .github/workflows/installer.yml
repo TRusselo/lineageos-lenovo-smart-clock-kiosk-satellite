@@ -1,12 +1,12 @@
 name: installer
 
-# Builds lenlin for Windows, macOS and Linux. A tag such as lenlin-0.1.0 also
+# Builds lenlin-clock for Windows, macOS and Linux. A tag such as lenlin-clock-0.1.0 also
 # puts the programs in the release "installer", whose links stay the same. That
-# release must never be the repository's latest one: displays find their updates
+# release must never be the repository's latest one: clocks find their updates
 # through the latest release.
 on:
   push:
-    tags: ["lenlin-*"]
+    tags: ["lenlin-clock-*"]
   workflow_dispatch:
 
 permissions:
@@ -35,28 +35,28 @@ jobs:
       - run: python -m pytest -q -n auto
       - name: Free space, as the program sees it
         run: python -c "import pathlib, shutil, tempfile; [print(p, shutil.disk_usage(p).free >> 20, 'MB') for p in (tempfile.gettempdir(), pathlib.Path.cwd())]"
-      - run: pyinstaller --noconfirm lenlin.spec
+      - run: pyinstaller --noconfirm lenlin-clock.spec
       - name: Check the program
         run: |
-          ./dist/lenlin/lenlin --selfcheck
-          if find dist/lenlin -iname 'edl.py' | grep -q .; then echo "edl must not be bundled"; exit 1; fi
+          ./dist/lenlin-clock/lenlin-clock --selfcheck
+          if find dist/lenlin-clock -iname "mtk.py" | grep -q .; then echo "mtkclient must not be bundled"; exit 1; fi
       - name: Zip
         run: |
           cp LICENSE dist/
           cp -r linux ../docs/installer/*.md dist/
           cd dist
           if [ "$RUNNER_OS" = "Windows" ]; then
-            7z a "../lenlin-${{ matrix.name }}.zip" ./* >/dev/null
+            7z a "../lenlin-clock-${{ matrix.name }}.zip" ./* >/dev/null
           else
-            zip -qr "../lenlin-${{ matrix.name }}.zip" ./*
+            zip -qr "../lenlin-clock-${{ matrix.name }}.zip" ./*
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: lenlin-${{ matrix.name }}
-          path: installer/lenlin-${{ matrix.name }}.zip
+          name: lenlin-clock-${{ matrix.name }}
+          path: installer/lenlin-clock-${{ matrix.name }}.zip
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/lenlin-')
+    if: startsWith(github.ref, 'refs/tags/lenlin-clock-')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -72,7 +72,7 @@ jobs:
       - run: |
           cd out
           sha256sum -- *.zip >SHA256SUMS
-          text="The newest lenlin (${GITHUB_REF_NAME#lenlin-}), the installer for the Lenovo Smart Display 8 and 10. How to use it: https://github.com/$GH_REPO/blob/main/docs/installer/GUIDE.md"
+          text="The newest lenlin-clock (${GITHUB_REF_NAME#lenlin-clock-}), the installer for the Lenovo Smart Clock. How to use it: https://github.com/$GH_REPO/blob/main/docs/installer/GUIDE.md"
           gh release view installer >/dev/null 2>&1 ||
             gh release create installer --target "$GITHUB_SHA" --latest=false --title "Installer" --notes "$text"
           gh release upload installer --clobber -- *.zip SHA256SUMS

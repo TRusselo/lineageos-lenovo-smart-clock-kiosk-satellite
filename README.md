@@ -14,6 +14,10 @@ Android 11 for the first Lenovo Smart Clock (CD-24501F), made for [Kiosk Satelli
 
 The clock keeps its partitions. Android's `product` goes on Lenovo's `oem` partition. The bootloader, the factory data and the keys in `kb` and `dkb` are never written.
 
+## Installing
+
+`lenlin-clock` does it from a Windows, Mac or Linux computer, from Lenovo's own system or from the earlier clock project: see [the guide](docs/installer/GUIDE.md). It has only run against simulated clocks so far.
+
 ## Building
 
 ```

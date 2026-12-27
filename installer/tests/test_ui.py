@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from lenlin.ui import UI
+from lenlin_clock.ui import UI
 
 
 def test_busy_prints_dots_while_working_then_done():
@@ -22,7 +22,7 @@ def test_busy_says_stopped_when_the_work_fails():
     out = io.StringIO()
     with pytest.raises(ValueError):
         with UI(stdout=out).busy("Writing boot_a", interval=10):
-            raise ValueError("lost the display")
+            raise ValueError("lost the clock")
     assert out.getvalue().endswith(" stopped\n")
 
 
@@ -33,8 +33,8 @@ class _Tty(io.StringIO):
 
 def test_alert_is_coloured_on_a_terminal(monkeypatch):
     # CI's Windows runner has no real console to switch to colour mode.
-    import lenlin.ui
-    monkeypatch.setattr(lenlin.ui, "_windows_vt_on", lambda: True)
+    import lenlin_clock.ui
+    monkeypatch.setattr(lenlin_clock.ui, "_windows_vt_on", lambda: True)
     monkeypatch.setenv("WT_SESSION", "1")   # Windows CI: the redrawn screen, as in Windows Terminal
     monkeypatch.delenv("NO_COLOR", raising=False)
     out = _Tty()
@@ -53,7 +53,7 @@ def test_alert_is_plain_when_not_a_terminal_or_no_color(monkeypatch):
 
 
 # Run 6: a mistyped word ("lcok") must ask again, never count as an answer.
-from lenlin.ui import choose
+from lenlin_clock.ui import choose
 from tests.fakes import FakeUI
 
 
@@ -73,14 +73,14 @@ def test_choose_asks_again_after_a_typo():
 def test_every_yes_no_prompt_goes_through_choose():
     import re
     from pathlib import Path
-    root = Path(__file__).resolve().parent.parent / "lenlin"
+    root = Path(__file__).resolve().parent.parent / "lenlin_clock"
     for f in root.glob("*.py"):
         if f.name == "ui.py":
             continue
         for m in re.finditer(r"ui\.ask\(", f.read_text()):
             line = f.read_text()[:m.start()].count("\n") + 1
             # Free text, or only Enter.
-            assert f.name in ("staticip.py", "engine.py", "plan.py", "cli.py", "settings.py"), f"{f.name}:{line} asks without choose()"
+            assert f.name in ("staticip.py", "engine.py", "plan.py", "cli.py", "settings.py", "android.py"), f"{f.name}:{line} asks without choose()"
 
 
 # Setup output polish (2026-11-12): step header, spinner, result marks, boxes.
@@ -102,8 +102,8 @@ class _Cp1252Tty(io.TextIOWrapper):
 
 
 def _vt_on(monkeypatch):
-    import lenlin.ui
-    monkeypatch.setattr(lenlin.ui, "_windows_vt_on", lambda: True)
+    import lenlin_clock.ui
+    monkeypatch.setattr(lenlin_clock.ui, "_windows_vt_on", lambda: True)
     monkeypatch.setenv("WT_SESSION", "1")   # Windows CI: the redrawn screen, as in Windows Terminal
     monkeypatch.delenv("NO_COLOR", raising=False)
 
@@ -113,7 +113,7 @@ def test_new_output_never_crashes_on_a_cp1252_console(monkeypatch):
     _vt_on(monkeypatch)
     for out in (_cp1252(), _Cp1252Tty(io.BytesIO(), encoding="cp1252", newline="")):
         ui = UI(stdout=out)
-        ui.overview([("Back up the display", True), ("Unlock", False)])
+        ui.overview([("Back up the clock", True), ("Unlock", False)])
         ui.header(4, 15, "Unlock")
         ui.ok("Unlock")
         ui.physical("Hold the volume-down button.")
@@ -134,11 +134,11 @@ def test_header_numbers_the_step_and_draws_a_bar():
 
 def test_overview_lists_every_step_and_marks_the_done_ones():
     out = io.StringIO()
-    UI(stdout=out).overview([("Back up the display", True), ("Unlock", False)])
+    UI(stdout=out).overview([("Back up the clock", True), ("Unlock", False)])
     lines = out.getvalue().splitlines()
-    done = next(l for l in lines if "Back up the display" in l)
+    done = next(l for l in lines if "Back up the clock" in l)
     todo = next(l for l in lines if "Unlock" in l)
-    assert done != todo.replace("Unlock", "Back up the display")  # different marks
+    assert done != todo.replace("Unlock", "Back up the clock")  # different marks
 
 
 def test_ok_marks_a_finished_step():
@@ -164,7 +164,7 @@ def test_busy_on_a_terminal_marks_a_failure(monkeypatch):
     out = _Tty()
     with pytest.raises(ValueError):
         with UI(stdout=out).busy("Flashing boot_a", interval=10):
-            raise ValueError("lost the display")
+            raise ValueError("lost the clock")
     assert "stopped" in out.getvalue()
 
 
@@ -172,10 +172,10 @@ def test_physical_box_keeps_its_words_and_is_coloured_on_a_terminal(monkeypatch)
     _vt_on(monkeypatch)
     out = _Tty()
     UI(stdout=out).physical("Hold the volume-down button.")
-    assert "On the display" in out.getvalue() and "\x1b[" in out.getvalue()
+    assert "On the clock" in out.getvalue() and "\x1b[" in out.getvalue()
     plain = io.StringIO()
     UI(stdout=plain).physical("Hold the volume-down button.")
-    assert "\x1b[" not in plain.getvalue() and "DO THIS ON THE DISPLAY:" in plain.getvalue()
+    assert "\x1b[" not in plain.getvalue() and "DO THIS ON THE CLOCK:" in plain.getvalue()
 
 
 def test_section_prints_a_title_and_its_lines():
@@ -204,12 +204,12 @@ def test_spinner_line_fits_a_narrow_terminal(monkeypatch):
 
 def test_old_windows_console_gets_plain_symbols(monkeypatch):
     # Windows 10's console fonts have no Braille, check marks or arrows; Windows Terminal does.
-    import lenlin.ui
-    monkeypatch.setattr(lenlin.ui, "_old_windows_console", lambda: True)
+    import lenlin_clock.ui
+    monkeypatch.setattr(lenlin_clock.ui, "_old_windows_console", lambda: True)
     out = io.StringIO()
     UI(stdout=out).ok("Unlock")
     assert "[x] Unlock" in out.getvalue()
-    monkeypatch.setattr(lenlin.ui, "_old_windows_console", lambda: False)
+    monkeypatch.setattr(lenlin_clock.ui, "_old_windows_console", lambda: False)
     out = io.StringIO()
     UI(stdout=out).ok("Unlock")
     assert "✓ Unlock" in out.getvalue()

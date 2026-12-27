@@ -1,53 +1,90 @@
 # USB setup, once per computer
 
-The display shows up as a different USB device in each mode:
+The clock shows up on USB only in its special modes. Once LineageOS runs, the tool reaches it over Wi-Fi, which needs
+no driver at all.
+
+**No copy of Lenovo's system?** Then only fastboot matters: on Windows, that is Google's USB driver below.
 
 | Mode | USB ID | Used for |
 |---|---|---|
-| Started | `18d1:4ee7` | Settings, Wi-Fi, Kiosk Satellite |
-| Fastboot | `18d1:d00d` | Unlocking and installing |
-| EDL | `05c6:9008` | Copying Lenovo's system, and repairing the partition table |
+| BROM | `0e8d:0003` (then `0e8d:2001` while mtkclient works) | The copy of Lenovo's system, and `restore` |
+| Preloader | `0e8d:2000` | Not used: the tool says so and asks again |
+| Fastboot (LK) | `0bb4:0c01` | Unlocking and installing |
 
 ## Windows
 
-**Fastboot and the started display** need Google's driver:
+These drivers were tested on Windows 11 with the earlier
+[clock project](https://github.com/TRusselo/lenovo-clock-ha-kiosk/issues/5). There are three:
+UsbDk, a WinUSB driver for the clock's high-speed mode, and Google's USB driver for fastboot.
 
+**BROM (copy and restore): UsbDk.** mtkclient, which reads and writes the clock in BROM mode, uses it on
+Windows. BROM lasts only a few seconds, too short to attach a driver by hand, and UsbDk needs no per-device setup.
+1. Download the 64-bit `.msi` from [UsbDk's releases](https://github.com/daynix/UsbDk/releases) and install it.
+2. Restart Windows if it asks.
+
+The tool checks for UsbDk before it asks for BROM mode, and stops with these steps if it's missing. Without it,
+Windows still shows the clock in BROM mode ("Clock mode: BROM"), but nothing can open it: after a few seconds the
+clock gives up and starts normally. If the tool says UsbDk isn't working although it's installed, install it again
+and restart Windows. If the check can't see a UsbDk that's there, `set LENLIN_SKIP_USBDK_CHECK=1` in the command
+window skips it.
+
+**WinUSB for the high-speed mode (`0E8D 2001`).** After the backup starts, mtkclient switches the clock to
+high-speed USB, and it comes back with a new USB ID, `0E8D 2001`. Some PCs have no driver for that ID: the backup
+then stays at 0%, and Device Manager shows the device with a yellow mark (code 28). The tool notices this after
+about a minute and a half, stops, and shows these steps. The device only exists in this mode, so give it its
+driver while the clock is still stuck there, before unplugging anything:
+1. Download [Zadig](https://zadig.akeo.ie) and run it.
+2. **Options > List All Devices**, then pick the device with USB ID **0E8D 2001**.
+3. Choose **WinUSB** and click **Install Driver** (or **Replace Driver**).
+4. Unplug the clock's round power plug, and run the same command again.
+
+Windows keeps that driver, so it's needed only once. Only give Zadig's driver to `0E8D 2001`: the clock's BROM
+device (`0E8D 0003`) must keep Windows' own serial driver, for UsbDk.
+
+**If BROM still doesn't connect,** please open an issue with the log (the newest file in `lenlin-clock-files\logs`). It
+records the tool's version and Windows', whether UsbDk was found, mtkclient's whole output, and what Windows knows
+about the clock's MediaTek USB device (from `pnputil /enum-devices /ids`), including its driver. Device Manager
+shows the same thing: in BROM mode the clock is a MediaTek device (USB ID `0E8D 0003`), often a **USB Serial
+Device (COM…)** under **Ports**.
+
+**Fastboot (unlocking and flashing): Google's USB driver.** The clock stays in fastboot mode until it's unplugged,
+so there's time to attach it. Windows doesn't know the clock's fastboot ID, so the driver is picked by hand:
 1. Download the [Google USB Driver](https://developer.android.com/studio/run/win-usb) and unzip it.
-2. Put the display in the mode the tool asks for.
-3. Open **Device Manager**, right-click the device with a warning sign and choose **Update driver > Browse my computer**. Pick the unzipped folder.
-4. If Windows finds no driver there, choose **Let me pick from a list**, then **Android Device > Android Bootloader Interface**, and accept the warning.
+2. Put the clock in fastboot mode (the tool tells you how; the screen stays dark).
+3. Open **Device Manager**, right-click the unknown device (often under **Other devices**), and choose **Update
+   driver > Browse my computer > Let me pick from a list**. Don't use "Search automatically": Google's driver
+   doesn't list the clock's fastboot ID, so Windows finds nothing. On Windows 11 the list asks for a device type
+   first: pick **Show All Devices** (or **Android Device**) and click **Next**. Then click **Have Disk**.
+4. Pick `android_winusb.inf` from the unzipped folder, then **Android Bootloader Interface**, and accept the
+   warning.
 
-### EDL mode
+Both the tool's own flashing and Google's `fastboot.exe` (the unlock) use that one driver.
 
-Only for the copy of Lenovo's system and for repartitioning:
+## If the backup stops at 0%
 
-1. Download [Zadig](https://zadig.akeo.ie/).
-2. Put the display in EDL mode when the tool asks for it.
-3. In Zadig, choose **Options > List All Devices**, then **QUSB__BULK** (USB ID `05C6 9008`).
-4. Choose **WinUSB** and click **Replace Driver**.
+mtkclient connects, reads the clock's disk size, then switches the clock to high-speed USB. If the clock doesn't
+come back after that switch, the tool stops after about a minute and a half and says what to do:
+- **Windows:** the clock's high-speed mode has no driver. Give it WinUSB with Zadig, as [above](#windows).
+- **Linux and macOS:** some USB ports can't take the clock in that mode. Plug the clock into a **USB 2.0 hub** (or
+  a USB 2.0 port) instead of straight into the computer, unplug the clock's power, and run the same command again.
+- **Any computer:** try a short, well-made cable. A long or patched-together one can get this far and no further
+  (on one tester's Linux PC a hub didn't help, a better cable did).
+
+Nothing is written to the clock before this point.
+
+## macOS
+
+No drivers. For the copy and `restore`, macOS only lets an administrator use the clock in BROM mode: start the tool with
+`sudo` in front.
 
 ## Linux
 
-In the unzipped folder:
+One udev rule, for BROM, the preloader and fastboot. One-time, with `sudo`:
 
 ```bash
-sudo groupadd -f plugdev
-sudo cp linux/51-lenlin.rules /etc/udev/rules.d/
-sudo cp linux/lenlin-no-qcserial.conf /etc/modprobe.d/
+sudo cp linux/51-lenlin-clock.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
-sudo modprobe -r qcserial
 ```
 
-Then unplug the display's USB cable and plug it back in. Over SSH, or on a system without systemd, also run `sudo usermod -aG plugdev $USER`, then log out and in.
-
-The first file lets you use the display without root. The second keeps a modem driver away from it in EDL mode. You can delete both afterwards.
-
-## Mac
-
-EDL mode needs libusb. Install [Homebrew](https://brew.sh), then:
-
-```bash
-brew install libusb
-```
-
-Everything else works without setup.
+In the unzipped folder, as above. From source, the rule is in `installer/linux`. Then unplug the clock's power and plug it back in, if it
+was in one of those modes. When access is missing, the tool says so and points here.

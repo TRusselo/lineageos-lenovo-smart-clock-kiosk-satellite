@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import contextlib
 
-from lenlin.runner import CommandFailed, Result
+from lenlin_clock.runner import CommandFailed, Result
 
 
 class FakeRunner:

@@ -1,29 +1,29 @@
 [project]
-name = "lenlin"
+name = "lenlin-clock"
 dynamic = ["version"]
-description = "Put LineageOS on a Lenovo Smart Display 8, step by step, from Windows, macOS or Linux."
+description = "Put LineageOS on a Lenovo Smart Clock, step by step, from Windows, macOS or Linux."
 license = { text = "MIT" }
 requires-python = ">=3.10"
-dependencies = ["pyusb>=1.2", "libusb-package>=1.0.26", "requests>=2.31"]
+dependencies = ["pyusb>=1.2", "libusb-package>=1.0.26", "requests>=2.31", "zstandard>=0.22"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
 [project.scripts]
-lenlin = "lenlin.cli:main"
+lenlin-clock = "lenlin_clock.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["lenlin"]
+packages = ["lenlin_clock"]
 
 [tool.setuptools.dynamic]
-version = { attr = "lenlin.__version__" }
+version = { attr = "lenlin_clock.__version__" }
 
 [tool.setuptools.package-data]
-lenlin = ["data/*"]
+lenlin_clock = ["data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

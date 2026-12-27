@@ -8,9 +8,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from lenlin import downloads
-from lenlin.downloads import DiskTooFull, HashMismatch, fetch, load_manifest, require_free_space
-from lenlin.engine import Context, Paths
+from lenlin_clock import downloads
+from lenlin_clock.downloads import DiskTooFull, HashMismatch, fetch, load_manifest, require_free_space
+from lenlin_clock.engine import Context, Paths
 from tests.fakes import FakeUI
 
 
@@ -123,7 +123,7 @@ def test_cache_path_with_spaces(tmp_path, server):
 def test_repo_manifest_is_complete():
     m = load_manifest()
     for id_ in ("platform-tools-windows", "platform-tools-darwin", "platform-tools-linux",
-                "uv-linux-x86_64", "fdroid", "avb-unlock", "firehose", "edl"):
+                "uv-linux-x86_64", "fdroid", "cube-avb-unlock", "at_auth_unlock.py", "fbmulti.py", "mtkclient"):
         e = m[id_]
         assert len(e["sha256"]) == 64 and e["size"] > 0 and e["url"].startswith("https://")
 
@@ -144,7 +144,7 @@ def test_unpacks_tar_gz(tmp_path, server):
 
 
 def test_entry_for_this_platform():
-    from lenlin.downloads import platform_entry
+    from lenlin_clock.downloads import platform_entry
     m = {"uv-linux-x86_64": {}, "uv-windows-x86_64": {}, "uv-darwin-arm64": {}}
     assert platform_entry("uv", m, "linux-x86_64") == "uv-linux-x86_64"
     with pytest.raises(KeyError):
@@ -156,7 +156,7 @@ def test_zip_unpack_keeps_executable_bit(tmp_path):
     # Google's platform-tools zip stores adb and fastboot as 0755. Python's
     # extractall drops that, and a fastboot that can't run looked like "no device".
     import zipfile
-    from lenlin import downloads
+    from lenlin_clock import downloads
     archive = tmp_path / "pt.zip"
     with zipfile.ZipFile(archive, "w") as z:
         tool = zipfile.ZipInfo("platform-tools/fastboot")
@@ -209,7 +209,7 @@ def test_unpacks_tar_gz_on_pythons_without_extract_filters(tmp_path, server, mon
 def test_tar_paths_outside_the_folder_are_refused_without_extract_filters(tmp_path, monkeypatch):
     import io
     import tarfile
-    from lenlin import downloads
+    from lenlin_clock import downloads
     _old_tarfile(monkeypatch)
     archive = tmp_path / "evil.tar.gz"
     with tarfile.open(archive, "w:gz") as t:
@@ -243,7 +243,7 @@ def test_falls_back_to_a_mirror_when_the_main_host_is_down(tmp_path, server):
 
 
 def test_all_hosts_down_raises_naming_them(tmp_path):
-    from lenlin import downloads
+    from lenlin_clock import downloads
     dead = _dead_url()
     manifest = {"x": {"id": "x", "url": f"{dead}/m.zip", "mirrors": [f"{dead}/m2.zip"],
                       "sha256": "0" * 64, "size": 10, "unpack": None, "platform": None}}
