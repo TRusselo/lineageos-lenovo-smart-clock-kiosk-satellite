@@ -1,0 +1,10 @@
+# Qualcomm's device nodes, labelled in file_contexts.
+
+# The I2C buses the audio and the sensor HALs talk to. The numbers are the
+# kernel's, so they are only as stable as its device tree.
+type amber_i2c_audio_device, dev_type;
+type amber_i2c_sensors_device, dev_type;
+
+allow hal_audio_default amber_i2c_audio_device:chr_file rw_file_perms;
+allow hal_sensors_default amber_i2c_sensors_device:chr_file rw_file_perms;
+allow hal_sensors_default sensors_device:chr_file rw_file_perms;

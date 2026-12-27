@@ -109,6 +109,19 @@ for folder in $(sed -n 's/^BOARD_ROOT_EXTRA_FOLDERS := //p' sources/device/lenov
   grep -q "^/$folder(/" sources/device/lenovo/amber/sepolicy/file_contexts || fail "amber's /$folder has no label"
 done
 
+# The device nodes and the firmware partitions need the types they are labelled with.
+AMBER_POLICY=sources/device/lenovo/amber/sepolicy
+for type in amber_i2c_audio_device amber_i2c_sensors_device; do
+  grep -q "^type $type," "$AMBER_POLICY"/*.te || fail "amber labels a node $type and does not declare it"
+done
+grep -q 'context=u:object_r:amber_firmware_file:s0' sources/device/lenovo/amber/configs/fstab.msm8x53 &&
+  grep -q '^type amber_firmware_file,' "$AMBER_POLICY"/*.te || fail "amber mounts firmware with a label it does not declare"
+grep -q '^/dev/kgsl-3d0 .*gpu_device' "$AMBER_POLICY/file_contexts" || fail "amber's GPU node has no label"
+# pryond runs in its own domain so that an app may connect to its socket (init's domain refuses them).
+grep -q 'sepolicy-system' sources/device/lenovo/amber/BoardConfig.mk || fail "amber does not build pryond's policy"
+grep -q '^/dev/socket/pryond .*pryond_socket' sources/device/lenovo/amber/sepolicy-system/file_contexts ||
+  fail "pryond's socket has no label"
+
 # One Show's settings in neither shared layer.
 for part in ro.echo.hostname= asr_capture ro.vendor.amznaec.engine= ro.vendor.amznaec.enable= \
     media_vol_default noise_suppression privacy_hold; do
