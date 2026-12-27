@@ -64,8 +64,8 @@ def shell(ctx, command: str, *, hide=(), check=True, timeout=60, log_output=True
     return result.out.replace("\r\n", "\n").strip()
 
 
-def getprop(ctx, name: str) -> str:
-    return shell(ctx, f"getprop {name}", check=False, timeout=20)
+def getprop(ctx, name: str, **options) -> str:
+    return shell(ctx, f"getprop {name}", check=False, timeout=20, **options)
 
 
 def call(ctx, ip: str) -> str:
@@ -89,7 +89,7 @@ def announced(ctx) -> list:
     if not serial:
         return []
     try:
-        out = _adb(ctx, "mdns", "services", check=False, timeout=15).out
+        out = _adb(ctx, "mdns", "services", check=False, timeout=15, log_output=False).out
     except subprocess.TimeoutExpired:
         return []
     found = re.findall(r"^(\S+)\s+_adb\._tcp\.?\s+(\d+\.\d+\.\d+\.\d+):%d\s*$" % PORT, out, re.M)
@@ -103,7 +103,7 @@ def is_ours(ctx, ip: str, typed: bool = False) -> bool:
     try:
         model = getprop(ctx, "ro.product.device")
         if model in MODELS:
-            serial = getprop(ctx, "ro.serialno")
+            serial = getprop(ctx, "ro.serialno", log_output=False)
             if typed or not ctx.state.get("serial") or serial == ctx.state["serial"]:
                 ctx.state.update(serial=serial or ctx.state.get("serial"), model=model)
                 return True
@@ -329,7 +329,7 @@ class NetworkStep(Step):
                 ctx.ui.keep(f"Setting the time zone to match this computer: {now_zone}. You can change it later in "
                             "LineageOS's settings.")
         ssid = ctx.answer("ssid")
-        if ssid and not ctx.answer("install") and wifi(ctx)[0] != ssid:
+        if ssid and not ctx.answer("erase") and wifi(ctx)[0] != ssid:
             join(ctx, ssid, ctx.state.get("password"))
         static = ctx.answer("address")
         if static and wifi(ctx)[1] != static["address"]:

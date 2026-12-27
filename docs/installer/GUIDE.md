@@ -55,6 +55,7 @@ Unzip it into a folder of its own. Do the one-time [USB setup](drivers.md) on Wi
 | Wi-Fi name and password | Choose the network on the clock's screen later |
 | Fixed address | Automatic, from your router |
 | F-Droid, an app store with free and open apps | No app store |
+| Plug in the USB cable (from the earlier project or LineageOS) | It is plugged in, and the power too |
 
 The Wi-Fi password is not shown, saved or logged. It goes onto the clock once, and the clock erases that note at its first start.
 

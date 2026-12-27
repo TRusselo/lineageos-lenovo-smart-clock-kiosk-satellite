@@ -76,6 +76,7 @@ class Clock:
         self.flashed: list = []
         self.disk = disk()
         self.known = False
+        self.cable = False                  # a clock in use only has its power plugged in
         self.boots_wrong = 0                # LineageOS does not start this many times
         if converted:
             self.running = self.parts["system"]
@@ -271,17 +272,17 @@ class Clock:
     # USB
 
     def seen(self):
-        found = [(self.mode, 1, 1)] if self.mode != Mode.NONE else []
+        found = [(self.mode, 1, 1)] if self.mode != Mode.NONE and self.cable else []
         return found + ([(Mode.FASTBOOT, 1, 2)] if self.other_usb == "clock" and self.mode == Mode.FASTBOOT else [])
 
     def fastboot(self, args):
         if args == ["devices"]:
-            return (f"{SERIAL}\tfastboot\n" if self.mode == Mode.FASTBOOT else "") + ("OTHER1\tfastboot\n" if self.other_usb else "")
+            return (f"{SERIAL}\tfastboot\n" if self.mode == Mode.FASTBOOT and self.cable else "") + ("OTHER1\tfastboot\n" if self.other_usb else "")
         assert args[0] == "-s"
         if args[1] != SERIAL:
             self.forbidden.append(" ".join(args))
         args = args[2:]
-        if self.mode != Mode.FASTBOOT:
+        if self.mode != Mode.FASTBOOT or not self.cable:
             raise subprocess.TimeoutExpired("fastboot", 5)
         if args == ["getvar", "unlocked"]:
             return f"unlocked: {'yes' if self.unlocked[0] else 'no'}\nFinished."
@@ -359,7 +360,9 @@ class Clock:
 class Proc:
     """A command in the background. mtkclient only begins once the clock is in BROM mode."""
 
-    def __init__(self, clock, args, cwd, fault):
+    def __init__(self, clock, args, cwd, fault, out_file):
+        self.out_file = Path(out_file)
+        self.out_file.write_text("")
         self.clock, self.args, self.cwd, self.fault = clock, args, cwd, fault
         self.end = self.returncode = None
         self.text = ""
@@ -377,14 +380,21 @@ class Proc:
                     c.parts[part[:-2]] = "half"
                 c.off() if self.fault == "cable_out" else c.start()
                 self.end, self.code = c.now + 1e9, 1
+            elif brom and self.fault and c.mode == Mode.BROM:
+                c.off() if self.fault == "cable_out" else c.start()
+                self.text, self.end, self.code = "Detected regular mode\nTraceback: USBError", c.now + 30, 1
+                self.out_file.write_text(self.text)
             elif not brom or c.mode == Mode.BROM:
                 seconds, self.text, self.code = c.spawned(self.args, self.cwd)
                 self.end = c.now + seconds
+                self.out_file.write_text(self.text)
                 if brom:
                     c.mode = Mode.DA
         if self.returncode is None and self.end is not None and c.now >= self.end:
             self.returncode = self.code
         return self.returncode
+
+    wait = poll
 
     def kill(self):
         self.returncode = -9
@@ -421,7 +431,7 @@ class Runner:
         args = [str(a) for a in args]
         self.log.append(" ".join(args))
         broken = self.fault if self._due(args) and self.fault in ("cable_out", "power_cut") else None
-        return Proc(self.clock, args, cwd, broken)
+        return Proc(self.clock, args, cwd, broken, out_file)
 
     def finished(self, proc):
         return proc.text
@@ -493,6 +503,7 @@ class Person:
         self.lines.append(f"[box] {text}")
         self.boxes.append(text)
         c = self.clock
+        c.cable |= "Plug a USB cable" in text
         if "Unplug every one except" in text:
             c.other_usb = False
         if "**fastboot mode**" in text or "**BROM mode**" in text:
@@ -518,6 +529,7 @@ class Person:
     def ask(self, text, log_answer=True):
         self.lines.append(f"[ask] {text}")
         self.asked.append(text)
+        self.clock.cable |= "USB cable" in text
         self.clock.sleep(5)
         for part, answer in self.answers.items():
             if part in text:

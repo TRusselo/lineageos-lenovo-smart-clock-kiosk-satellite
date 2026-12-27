@@ -11,6 +11,7 @@ from tests.clock import Clock
 KINDS = ("cable_out", "power_cut", "timeout", "garbage", "disk_full", "blocked", "computer_slept", "new_address",
          "other_device", "wrong_mode")
 RUNS = {"stock": ("stock", {}, []), "first": ("first", {"Fixed address": "192.0.2.50"}, []), "tablet": ("stock", {}, ["--no-kiosk"]),
+        "copy": ("stock", {"make the copy": ""}, []),
         "update": ("lineage", {"type update or reinstall": "update", "Wi-Fi name": ""}, [])}
 
 
@@ -46,3 +47,22 @@ def test_every_fault_at_every_command(setup, caplog, name, fault):
         if what:
             bad.append((at, first, what, c.forbidden, mistakes(caplog) or ctx.ui.text[-400:]))
     assert not bad, f"{len(bad)} of {total}: {bad[:3]}"
+
+
+@pytest.mark.parametrize("fault", KINDS)
+def test_every_fault_at_every_command_of_a_restore(setup, caplog, fault):
+    from tests.test_flow import disk
+    first = Clock("stock")
+    copy = setup(first, {"make the copy": ""}, folder="copy").paths.backup
+    want = {"Type restore": "restore"}
+    total = setup(Clock("lineage"), want, folder="count", command="restore", argv=[copy]).runner.count
+    bad = []
+    for at in range(1, total + 1):
+        c = Clock("lineage")
+        c.disk = disk()
+        ctx = setup(c, want, fault, at, folder=f"at{at}", command="restore", argv=[copy])
+        if ctx.code != 0:
+            ctx = setup(c, want, folder=f"at{at}", command="restore", argv=[copy])
+        if ctx.code != 0 or c.forbidden or len(getattr(c, "restored", {})) != 14 or "our mistake" in ctx.ui.text:
+            bad.append((at, ctx.code, c.forbidden, ctx.ui.text[-300:]))
+    assert not bad, f"{len(bad)} of {total}: {bad[:2]}"

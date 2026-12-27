@@ -119,6 +119,7 @@ def unpack(image: Path, out: Path) -> dict:
     """The images of a zip as raw files, each compared with the list in it."""
     listed = about(image)["sha256"]
     out.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(out / "pieces", ignore_errors=True)       # cut from other images, maybe
     found = {}
     with zipfile.ZipFile(image) as z:
         for name, most in SIZES.items():

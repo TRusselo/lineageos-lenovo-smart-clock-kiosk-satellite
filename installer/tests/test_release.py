@@ -63,3 +63,15 @@ def test_an_image_for_something_else_is_refused(tmp_path, how):
     from lenlin_clock.engine import Stop
     with pytest.raises(Stop):
         release.unpack(rom(tmp_path / "a.zip", **how), tmp_path / "a")
+
+
+def test_pieces_of_an_earlier_build_are_not_used(tmp_path):
+    from lenlin_clock import flash
+    from tests.clock import Clock, context
+    ctx = context(Clock(), tmp_path / "work")
+    ctx.state["images"] = release.unpack(rom(tmp_path / "a.zip"), tmp_path / "out")
+    flash.pieces(ctx)
+    old = tmp_path / "out" / "pieces" / "list.json"
+    assert old.is_file()
+    release.unpack(rom(tmp_path / "b.zip"), tmp_path / "out")
+    assert not old.exists()

@@ -125,6 +125,9 @@ def ask_all(ctx, args) -> dict:
     answers["fdroid"] = choose(ui, "Type yes to install F-Droid, or press Enter for none: ", "yes")
     if args.wakeword:
         answers["wakeword"] = str(Path(args.wakeword).resolve())
+    if answers["install"] and start != "stock":
+        # Android gives no sign of the cable: the clock's USB port is for accessories then.
+        ui.ask(CONNECT + "Leave its power plugged in. Then press Enter: ")
     ctx.state["answers"] = answers
     return answers
 

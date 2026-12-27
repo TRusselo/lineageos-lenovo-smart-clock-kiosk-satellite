@@ -85,6 +85,21 @@ def test_an_update_keeps_everything(setup, online):
     assert "export" not in ctx.ui.text
 
 
+def test_an_update_can_change_the_network(setup):
+    c = Clock("lineage")
+    ctx = setup(c, {"type update or reinstall": "update", "Wi-Fi name": "Other", "Password": "password2"})
+    finished(ctx, c)
+    assert c.wifi == "Other" and "misc" not in c.flashed
+
+
+@pytest.mark.parametrize("start", ["first", "lineage"])
+def test_the_cable_is_asked_for_before_it_is_needed(setup, start):
+    c = Clock(start)
+    ctx = setup(c, {"type update or reinstall": "update"})
+    finished(ctx, c)
+    assert not any("VOLUME" in b for b in ctx.ui.boxes)
+
+
 def test_lineage_can_be_installed_again(setup):
     c = Clock("lineage")
     ctx = setup(c, {"type update or reinstall": "reinstall"})
