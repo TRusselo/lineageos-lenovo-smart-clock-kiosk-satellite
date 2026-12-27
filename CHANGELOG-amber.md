@@ -1,6 +1,6 @@
 # Lenovo Smart Display 8 changelog
 
-## Unreleased
+## 2026.12.5 - 2026-12-27
 
 ### Added
 - Widevine at the software level (L3), for apps and websites with protected video. Netflix still refuses the display: it only takes devices certified by Google.
