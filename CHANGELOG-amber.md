@@ -5,6 +5,9 @@
 ### Added
 - Widevine at the software level (L3), for apps and websites with protected video. Netflix still refuses the display: it only takes devices certified by Google.
 
+### Updated
+- A system update needs about 510 MB of free storage instead of 675 MB. This counts from the update after this one.
+
 ## 2026.12.4 - 2026-12-26
 
 ### Fixed

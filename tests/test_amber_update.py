@@ -256,5 +256,20 @@ class Published(unittest.TestCase):
                          (ROOT / "common/dot/ota/release-key.pem").read_text())
 
 
+
+class SpareRoom(unittest.TestCase):
+    """The installer writes straight out of the zip, and user storage can be only 1 GB."""
+    root = Path(__file__).resolve().parent.parent
+
+    def test_an_update_asks_for_less_spare_room_than_on_an_echo(self):
+        prop = (self.root / "sources/device/lenovo/amber/system.prop").read_text()
+        self.assertIn("\nro.echo.ota.spare_mb=100\n", prop)
+
+    def test_the_updater_reads_it_and_the_echos_keep_theirs(self):
+        java = (self.root / "common/echo-service/src/me/jxl/echo/service/SystemUpdate.java").read_text()
+        self.assertIn('SystemProperties.getInt("ro.echo.ota.spare_mb", 256)', java)
+        self.assertIn("size + SPARE_MB * 1024 * 1024", java)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -86,6 +86,8 @@ final class SystemUpdate {
     // Each Echo has releases of its own, tagged with its codename.
     private static final String TAG_PREFIX = DEVICE + "-";
 
+    // Free storage to leave beside the zip. A device with little of it can ask for less.
+    private static final long SPARE_MB = SystemProperties.getInt("ro.echo.ota.spare_mb", 256);
     private static final long TWRP_LOG_MAX = 256 * 1024;
     private static final int ROOT_UID = 0;
     private static final int SYSTEM_UID = 1000;
@@ -395,7 +397,7 @@ final class SystemUpdate {
         cleanUp();
         if (!DIR.isDirectory() && !DIR.mkdirs()) throw new IOException("cannot create " + DIR);
         // The zip plus room for Android to keep running while it downloads.
-        if (DIR.getUsableSpace() < size + 256L * 1024 * 1024) {
+        if (DIR.getUsableSpace() < size + SPARE_MB * 1024 * 1024) {
             throw new UpdateFailure("not enough free storage for " + size + " bytes");
         }
 
