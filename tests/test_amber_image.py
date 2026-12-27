@@ -49,6 +49,34 @@ def vbmeta(flags=1, minor=0, parts=("boot", "system", "vendor", "product"), root
     return head.ljust(256, b"\0") + descriptors
 
 
+class Battery(unittest.TestCase):
+    """The charger chip's driver makes up a battery at 50 percent. Android must not hear of it."""
+    OURS = "VENDOR/lib/hw/android.hardware.health@2.0-impl-2.1-amber.so"
+    STOCK = "VENDOR/lib/hw/android.hardware.health@2.0-impl-2.1.so"
+
+    def test_the_health_service_leaves_the_battery_out(self):
+        device = Path(__file__).resolve().parent.parent / "sources/device/lenovo/amber"
+        self.assertIn('ignorePowerSupplyNames.push_back(android::String8("battery"))',
+                      (device / "health/impl.cpp").read_text())
+        rules = (device / "device.mk").read_text()
+        self.assertIn("android.hardware.health@2.1-impl-amber ", rules)
+        self.assertNotIn("android.hardware.health@2.1-impl ", rules)
+
+    def test_it_still_counts_as_plugged_in(self):
+        # Android calls a device without a battery "not charging": it may doze, and at 0 percent it holds back
+        # the jobs that wait for a charger.
+        device = Path(__file__).resolve().parent.parent / "sources/device/lenovo/amber"
+        self.assertIn("batteryLevel = 100;", (device / "health/impl.cpp").read_text())
+        self.assertIn('<bool name="config_enableAutoPowerModes">false</bool>',
+                      (device / "overlay/frameworks/base/core/res/res/values/config.xml").read_text())
+
+    def test_the_image_has_only_our_library(self):
+        # The service takes the first library it finds, so Android's own must not be there too.
+        self.assertTrue(any(re.match(p, self.OURS) for p in check.MUST_HAVE))
+        self.assertTrue(any(re.match(p, self.STOCK) for p in check.MUST_NOT_HAVE))
+        self.assertFalse(any(re.match(p, self.OURS) for p in check.MUST_NOT_HAVE))
+
+
 class Touch(unittest.TestCase):
     def test_every_touchscreen_is_turned_with_the_panel(self):
         device = Path(__file__).resolve().parent.parent / "sources/device/lenovo/amber"

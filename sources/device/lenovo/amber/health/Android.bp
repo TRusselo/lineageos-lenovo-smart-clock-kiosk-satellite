@@ -1,0 +1,15 @@
+//
+// SPDX-FileCopyrightText: 2026 The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// android.hardware.health@2.1-service loads this in place of Android's own
+// android.hardware.health@2.1-impl.
+cc_library_shared {
+    name: "android.hardware.health@2.1-impl-amber",
+    stem: "android.hardware.health@2.0-impl-2.1-amber",
+    vendor: true,
+    defaults: ["android.hardware.health@2.1-impl-defaults"],
+    srcs: ["impl.cpp"],
+    cflags: ["-Wall", "-Werror"],
+}

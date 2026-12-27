@@ -130,9 +130,9 @@ PRODUCT_PACKAGES += \
     android.hardware.gatekeeper@1.0-service.software \
     android.hardware.keymaster@4.1-service
 
-# Health
+# Health, without the battery the charger chip's driver makes up
 PRODUCT_PACKAGES += \
-    android.hardware.health@2.1-impl \
+    android.hardware.health@2.1-impl-amber \
     android.hardware.health@2.1-service
 
 # Init

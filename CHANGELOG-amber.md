@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- **No more battery at 50%.** The display has no battery, but the driver of its charger chip reports one, so Kiosk Satellite and Home Assistant showed it. Android now knows there is none, and still counts the display as plugged in. Found by scansscans. The old battery entities can stay behind in Home Assistant, where you can delete them.
+
 ### Changed
 - **Release numbers follow upstream's.** A release has the number of upstream's Echo Show 8 (1st gen) release in it and a count of the builds of it here: 2026.12.8-r1 is the first with 2026.12.8, 2026.12.8-r2 the next. The display's updater knows this order.
 

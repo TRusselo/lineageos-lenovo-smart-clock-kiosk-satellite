@@ -14,4 +14,8 @@
 
     <!-- It has no battery, so plugging it in starts it with the screen on. -->
     <bool name="config_unplugTurnsOnScreen">true</bool>
+
+    <!-- No Doze. Android starts it on a device without a battery, plugged in
+         or not, and it holds back the network and the alarms of apps. -->
+    <bool name="config_enableAutoPowerModes">false</bool>
 </resources>

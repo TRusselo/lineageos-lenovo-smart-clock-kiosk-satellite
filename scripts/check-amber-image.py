@@ -37,6 +37,7 @@ MUST_HAVE = (
     r"VENDOR/bin/amber_buttons$", r"VENDOR/etc/init/amber_buttons\.rc$",
     # Sensors and camera
     r"VENDOR/lib/hw/sensors\.amber\.so$", r"VENDOR/lib/hw/android\.hardware\.sensors@1\.0-impl\.so$",
+    r"VENDOR/lib/hw/android\.hardware\.health@2\.0-impl-2\.1-amber\.so$",
     r"VENDOR/bin/hw/android\.hardware\.sensors@1\.0-service$",
     r"VENDOR/etc/permissions/android\.hardware\.sensor\.accelerometer\.xml$",
     r"VENDOR/bin/hw/android\.hardware\.camera\.provider@2\.4-service$",
@@ -63,6 +64,7 @@ MUST_NOT_HAVE = (
     r"(SYSTEM|VENDOR)/(.*/)?libamznaec_shim\.so$", r"SYSTEM/priv-app/LineageSetupWizard/",
     r".*/lib(pryon|pryonConfig|watermars|AFEMetadataDecoder|blu_native_toolkit)\.so$",
     r".*/com\.google\.android\.things\.sparrow",
+    r"VENDOR/lib/hw/android\.hardware\.health@2\.0-impl-2\.1\.so$",  # reports the charger chip's made-up battery
 )
 
 
