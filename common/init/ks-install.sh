@@ -126,6 +126,22 @@ log "permissions granted"
 
 # A fresh install opens Kiosk Satellite once, as Android requires before it
 # delivers the boot broadcast.
+#
+# On a GPU that Flutter's Impeller does not work with, as the Smart Clock's,
+# Kiosk Satellite dies before its first picture. It counts those starts and
+# turns to Skia after a few, but Android stops starting it before that. So
+# this starts it until one lasts.
 if $fresh; then
-    am start -n "$PKG/.ProvisionActivity" >/dev/null 2>&1
+    activity=ProvisionActivity
+    tries=0
+    while [ $tries -lt 6 ]; do
+        am start -n "$PKG/.$activity" >/dev/null 2>&1
+        activity=MainActivity
+        sleep 5
+        pid=$(pidof "$PKG")
+        sleep 10
+        [ -n "$pid" ] && [ "$(pidof "$PKG")" = "$pid" ] && break
+        tries=$((tries + 1))
+        log "Kiosk Satellite did not last, starting it again"
+    done
 fi

@@ -21,8 +21,10 @@ esac
 S
 chmod +x "$WORK"/bin/*
 sed -e "s#^misc=.*#misc=$WORK/misc#; s#^note=.*#note=$WORK/note#; s#^keys=.*#keys=$WORK/keys#" \
-  sources/device/lenovo/cube/init/cube-setup.sh >"$WORK/setup"
-run() { PATH="$WORK/bin:$PATH" sh "$WORK/setup" "$1"; }
+  -e "s#/system/bin:/vendor/bin#$WORK/bin:/usr/bin:/bin#" sources/device/lenovo/cube/init/cube-setup.sh >"$WORK/setup"
+# As init runs it: a vendor shell only looks in /vendor/bin, where echo_service
+# and am are not. The script has to look in /system/bin itself.
+run() { PATH=/usr/bin:/bin sh "$WORK/setup" "$1"; }
 b64() { printf %s "$1" | base64 -w0; }
 leave() {  # what the installer writes, 512 KiB into misc
   head -c 1048576 /dev/zero >"$WORK/misc"

@@ -31,6 +31,7 @@ test:
 	python3 tests/test_cube_touchd.py
 	bash tests/test-cube-btmac.sh
 	bash tests/test-cube-setup.sh
+	bash tests/test-ks-install.sh
 	mkdir -p out-test && $(CC) -Wall -Werror -Isources/device/lenovo/cube/sensors -o out-test/cube_sensors_test \
 	  tests/cube_sensors_test.c sources/device/lenovo/cube/sensors/convert.c -lm && out-test/cube_sensors_test
 	$(CC) -Wall -Werror -Isources/device/lenovo/cube/touch -o out-test/cube_touch_test \

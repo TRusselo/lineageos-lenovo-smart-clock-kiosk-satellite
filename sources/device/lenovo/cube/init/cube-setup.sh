@@ -17,6 +17,10 @@
 # "early" moves it to /data and erases it there. "late", once Android is up,
 # joins the network and deletes it.
 
+# A vendor shell only looks in /vendor/bin (/vendor/etc/mkshrc), and
+# echo_service, am and what they call are in /system/bin.
+export PATH=/system/bin:/vendor/bin
+
 misc=/dev/block/platform/soc/11120000.mmc/by-name/misc
 note=/data/misc/cube-setup
 keys=/data/misc/adb/adb_keys
