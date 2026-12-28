@@ -57,6 +57,8 @@ def test_the_clock_reads_it(tmp_path, ssid, password):
         for name in ("misc", "note", "keys"):
             if line.startswith(f"{name}=/"):
                 lines[i] = f"{name}={tmp_path / name}"
+        if line.startswith("export PATH=/system/bin:"):
+            lines[i] = f"export PATH='{bin_}:{os.environ['PATH']}'"
     script = tmp_path / "setup.sh"
     script.write_text("\n".join(lines) + "\n")
     env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}"}
