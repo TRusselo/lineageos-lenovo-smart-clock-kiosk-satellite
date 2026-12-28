@@ -32,22 +32,6 @@ bool parse_command(const char* line, struct command* command) {
     return false;
 }
 
-void tap_single(struct taps* taps, int64_t now) {
-    if (taps->count < TAPS_MAX) taps->due[taps->count++] = now + TAP_WAIT_MS;
-}
-
-void tap_double(struct taps* taps) {
-    taps->count = 0;
-}
-
-bool taps_due(struct taps* taps, int64_t now) {
-    if (taps->count == 0 || now < taps->due[0]) return false;
-    taps->count--;
-    memmove(taps->due, taps->due + 1, (size_t)taps->count * sizeof(taps->due[0]));
-    return true;
-}
-
-int taps_wait(const struct taps* taps, int64_t now) {
-    if (taps->count == 0) return -1;
-    return taps->due[0] > now ? (int)(taps->due[0] - now) : 0;
+uint8_t only_single_taps(uint8_t value) {
+    return (uint8_t)((value & ~0x10) | 0x20);
 }

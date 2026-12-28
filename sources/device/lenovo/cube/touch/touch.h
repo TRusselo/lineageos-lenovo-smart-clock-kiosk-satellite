@@ -17,17 +17,5 @@ struct command {
 };
 bool parse_command(const char* line, struct command* command);
 
-/* A single tap is told after this long without a double one, as in Lenovo's
- * own app. */
-#define TAP_WAIT_MS 330
-#define TAPS_MAX 8
-struct taps {
-    int64_t due[TAPS_MAX];
-    int count;
-};
-void tap_single(struct taps* taps, int64_t now);
-void tap_double(struct taps* taps);
-/* Whether a single tap is due. Takes it out. */
-bool taps_due(struct taps* taps, int64_t now);
-/* Milliseconds until the next one is, or -1. */
-int taps_wait(const struct taps* taps, int64_t now);
+/* The chip's register 0x16 with its single taps on and its double ones off. */
+uint8_t only_single_taps(uint8_t value);

@@ -1,4 +1,4 @@
-/* The touch service's words, and how it tells one tap from two. */
+/* The touch service's words, and the taps it asks the chip for. */
 #include <assert.h>
 #include <stdio.h>
 
@@ -19,23 +19,11 @@ int main(void) {
     assert(!parse_command("set 5", &c) && !parse_command("set 5 3 1", &c));
     assert(!parse_command("touch 2", &c) && !parse_command("", &c) && !parse_command("reboot", &c));
 
-    /* The chip reports a single tap at once and the double one on top of it. */
-    struct taps t = {0};
-    assert(taps_wait(&t, 1000) < 0);
-    tap_single(&t, 1000);
-    assert(taps_wait(&t, 1000) == TAP_WAIT_MS);
-    assert(!taps_due(&t, 1000 + TAP_WAIT_MS - 1));
-    assert(taps_due(&t, 1000 + TAP_WAIT_MS));
-    assert(!taps_due(&t, 1000 + TAP_WAIT_MS));  /* once */
-    tap_single(&t, 2000);
-    tap_double(&t);
-    assert(!taps_due(&t, 3000));
-    /* Two single ones close together are both told, as Lenovo's app does. */
-    tap_single(&t, 4000);
-    tap_single(&t, 4200);
-    assert(taps_due(&t, 4000 + TAP_WAIT_MS));
-    assert(taps_due(&t, 4200 + TAP_WAIT_MS));
-    assert(!taps_due(&t, 9000));
+    /* Every tap is told by itself, and the plugin counts them. With its double
+     * taps on, the chip would tell the second one only as part of a pair. */
+    assert(only_single_taps(0x00) == 0x20);
+    assert(only_single_taps(0x30) == 0x20);
+    assert(only_single_taps(0xc7) == 0xe7); /* the rest stays */
     puts("PASS cube touch");
     return 0;
 }

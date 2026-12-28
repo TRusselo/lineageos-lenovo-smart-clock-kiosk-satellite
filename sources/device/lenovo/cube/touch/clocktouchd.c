@@ -5,7 +5,7 @@
 
 /*
  * Taps on the clock's case, for the Lenovo Clock Touch plugin of Kiosk
- * Satellite. An app cannot get at the motion chip, its two interrupt lines or
+ * Satellite. An app cannot get at the motion chip, its interrupt line or
  * the touchscreen's events. On Lenovo's system the plugin takes the taps from
  * Lenovo's app and the rest from a helper it starts as root.
  *
@@ -14,7 +14,7 @@
  * and gets these lines:
  *
  *   applied <range> <threshold> wrote|kept    error apply <errno>
- *   tap 0|1            a single or a double tap
+ *   tap 0              a tap, at once. The plugin counts them.
  *   touch 0|1          the last finger left the screen, or one is on it
  *   touch-ready        touch-unavailable <errno>
  *   temp <milli-C>     the CPU's, every 30 seconds
@@ -47,7 +47,6 @@
 
 /* The SoC's pins start at 387. */
 #define GPIO_SINGLE (387 + 15)
-#define GPIO_DOUBLE (387 + 16)
 
 #define CLIENTS 4
 #define TEMP_EVERY_MS 30000
@@ -109,15 +108,16 @@ static int chip_write(uint8_t reg, uint8_t value) {
     return ioctl(bus, I2C_RDWR, &transfer) < 0 ? -errno : 0;
 }
 
-/* Lenovo's settings: a single tap pulls the first interrupt line and a double
- * one the second. The sensors HAL may already read the chip, so it is not
+/* Lenovo's settings, but without the chip's double taps. Lenovo's app waits
+ * 330 ms with every single tap to see whether it becomes a double one, which
+ * is too late to tell a tap from a press on the screen, and the plugin counts
+ * up to three itself. The sensors HAL may already read the chip, so it is not
  * reset first. */
 static int chip_setup(void) {
     static const uint8_t setup[][2] = {
             {0x10, 0x0b}, /* 62.5 Hz */
             {0x0f, 0x05}, /* 4 g */
             {0x19, 0x20}, /* single tap: line 1 */
-            {0x1b, 0x10}, /* double tap: line 2 */
             {0x2b, 0x03}, /* a tap's strength */
             {0x21, 0x00}, /* a line goes back by itself */
     };
@@ -132,7 +132,7 @@ static int chip_setup(void) {
     ret = chip_read(0x2a, &value);
     if (!ret) ret = chip_write(0x2a, value | 0xc0);
     if (!ret) ret = chip_read(0x16, &value);
-    if (!ret) ret = chip_write(0x16, value | 0x30); /* both taps on */
+    if (!ret) ret = chip_write(0x16, only_single_taps(value));
     return ret;
 }
 
@@ -292,7 +292,6 @@ static void sooner(int* wait, int64_t milliseconds) {
 }
 
 int main(void) {
-    struct taps taps = {0};
     int64_t next_temperature = 0, next_screen = 0, next_chip = 0;
     bool chip_ready = false;
 
@@ -305,11 +304,10 @@ int main(void) {
     bus = open(BUS, O_RDWR | O_CLOEXEC);
     if (bus < 0) ALOGE("%s: %s", BUS, strerror(errno));
     int single = line_open(GPIO_SINGLE);
-    int twice = line_open(GPIO_DOUBLE);
 
     for (;;) {
         int64_t now = now_ms();
-        int wait = taps_wait(&taps, now);
+        int wait = -1;
         bool anyone = false;
         for (int i = 0; i < CLIENTS; i++) anyone |= clients[i].fd >= 0;
 
@@ -346,34 +344,27 @@ int main(void) {
         }
 
         /* poll() passes over a negative one. */
-        struct pollfd fds[4 + CLIENTS] = {
+        struct pollfd fds[3 + CLIENTS] = {
                 {.fd = server, .events = POLLIN},
                 {.fd = single, .events = POLLPRI},
-                {.fd = twice, .events = POLLPRI},
                 {.fd = screen, .events = POLLIN},
         };
-        for (int i = 0; i < CLIENTS; i++) fds[4 + i] = (struct pollfd){.fd = clients[i].fd, .events = POLLIN};
-        if (poll(fds, 4 + CLIENTS, wait) < 0) {
+        for (int i = 0; i < CLIENTS; i++) fds[3 + i] = (struct pollfd){.fd = clients[i].fd, .events = POLLIN};
+        if (poll(fds, 3 + CLIENTS, wait) < 0) {
             if (errno == EINTR) continue;
             ALOGE("poll: %s", strerror(errno));
             return 1;
         }
 
-        now = now_ms();
-        char value;
+        /* The screen first: a tap that came with a finger is not one. */
+        if (fds[2].revents) screen_read();
         if (fds[1].revents & POLLPRI) {
+            char value;
             pread(single, &value, 1, 0);
-            tap_single(&taps, now);
+            say_all("tap 0\n", false);
         }
-        if (fds[2].revents & POLLPRI) {
-            pread(twice, &value, 1, 0);
-            tap_double(&taps);
-            say_all("tap 1\n", false);
-        }
-        while (taps_due(&taps, now)) say_all("tap 0\n", false);
-        if (fds[3].revents) screen_read();
         for (int i = 0; i < CLIENTS; i++) {
-            if (fds[4 + i].revents && clients[i].fd == fds[4 + i].fd) hear(&clients[i]);
+            if (fds[3 + i].revents && clients[i].fd == fds[3 + i].fd) hear(&clients[i]);
         }
         if (fds[0].revents & POLLIN) {
             int fd = accept4(server, NULL, NULL, SOCK_CLOEXEC);

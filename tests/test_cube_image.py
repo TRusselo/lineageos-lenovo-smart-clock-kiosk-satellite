@@ -233,6 +233,11 @@ class Screen(unittest.TestCase):
         defaults = (DEVICE / "overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml").read_text()
         self.assertIn('<integer name="def_user_rotation">1</integer>', defaults)
 
+    def test_it_turns_on_either_side(self):
+        """Android leaves out one of the four ways, which is the clock on its left side."""
+        config = (DEVICE / "overlay/frameworks/base/core/res/res/values/config.xml").read_text()
+        self.assertIn('<bool name="config_allowAllRotations">true</bool>', config)
+
 
 class Libraries(unittest.TestCase):
     """Lenovo's libraries find every function they need in this image."""

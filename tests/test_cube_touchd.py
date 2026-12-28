@@ -30,6 +30,11 @@ class Service(unittest.TestCase):
         (zone / "temp").write_text("48250\n")
         text = (SOURCE / "clocktouchd.c").read_text()
         text = re.sub(r'"/(dev|sys)/', f'"{root}/\\1/', text).replace("[64]", "[256]").replace("path[32]", "path[256]")
+        # A pipe stands in for the chip's line. A read empties it, where the real one is only looked at.
+        cls.line = root / "sys/class/gpio/gpio402/value"
+        cls.line.parent.mkdir(parents=True)
+        os.mkfifo(cls.line)
+        text = text.replace("POLLPRI", "POLLIN").replace("pread(single, &value, 1, 0)", "(void)!read(single, &value, 1)")
         assert '"/dev' not in text and '"/sys' not in text
         (root / "service.c").write_text(text)
         cls.program = root / "service"
@@ -37,6 +42,8 @@ class Service(unittest.TestCase):
                         root / "service.c", SOURCE / "touch.c", root / "stand_in.c"], check=True)
 
     def setUp(self):
+        self.chip = os.open(self.line, os.O_RDWR | os.O_NONBLOCK)
+        self.addCleanup(os.close, self.chip)
         self.path = os.path.join(self.folder.name, "socket")
         if os.path.exists(self.path):
             os.unlink(self.path)
@@ -68,6 +75,16 @@ class Service(unittest.TestCase):
         self.assertRegex(lines.readline(), r"^error apply -\d+\n")
         self.assertEqual(lines.readline(), "error bad-command\n")
         self.assertRegex(lines.readline(), r"^touch-unavailable -\d+\n")
+
+    def test_tells_every_tap_at_once(self):
+        """The plugin counts taps and compares their times with the screen's."""
+        app, lines = self.connect()
+        lines.readline()
+        for _ in range(3):
+            start = time.monotonic()
+            os.write(self.chip, b"1")
+            self.assertEqual(lines.readline(), "tap 0\n")
+            self.assertLess(time.monotonic() - start, 0.15)
 
     def test_a_line_may_come_in_parts(self):
         app, lines = self.connect()
