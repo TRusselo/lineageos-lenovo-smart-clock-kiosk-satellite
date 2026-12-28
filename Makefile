@@ -28,6 +28,7 @@ test:
 	python3 tests/test_cube_image.py
 	python3 tests/test_cube_manifest.py
 	python3 tests/test_cube_shim.py
+	python3 tests/test_cube_mic.py
 	python3 tests/test_cube_pack.py
 	python3 tests/test_cube_touchd.py
 	bash tests/test-cube-btmac.sh

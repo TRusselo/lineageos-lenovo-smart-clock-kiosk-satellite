@@ -121,7 +121,12 @@ static void mic_init(void) {
     gpio_write(GPIO_ADC_RESET, "0");
     usleep(20000);
     gpio_write(GPIO_ADC_RESET, "1");
-    if (!i2c_write_table(ADC_I2C_BUS, ADC_I2C_ADDR, mic_setup, ARRAY_SIZE(mic_setup)))
+    /* The table has the ADC send 32 bits a channel. The HAL records 16, where
+     * one of the two channels is then noise at full volume.
+     * Page 0 register 27: I2S, 16 bits. */
+    static const uint8_t word[][2] = {{0, 0}, {27, 0x01}};
+    if (!i2c_write_table(ADC_I2C_BUS, ADC_I2C_ADDR, mic_setup, ARRAY_SIZE(mic_setup)) &&
+        !i2c_write_table(ADC_I2C_BUS, ADC_I2C_ADDR, word, ARRAY_SIZE(word)))
         ALOGI("microphone ADC initialized");
 }
 
