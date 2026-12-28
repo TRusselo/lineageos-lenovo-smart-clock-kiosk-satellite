@@ -33,10 +33,11 @@ TARGET_PREBUILT_KERNEL := vendor/lenovo/cube/Image.gz-dtb
 # slot's system partition as the root, so the ramdisk is empty.
 BOARD_KERNEL_BASE := 0x40078000
 BOARD_KERNEL_PAGESIZE := 2048
+# The bootloader passes on the first 99 characters of the command line and
+# drops the rest. Android takes the storage device from the fstab's paths, and
+# init.mt8167.rc sets the firmware folder.
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 BOARD_KERNEL_CMDLINE += androidboot.hardware=mt8167
-BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/11120000.mmc
-BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00008000 --ramdisk_offset 0x14f88000
 BOARD_MKBOOTIMG_ARGS += --tags_offset 0x0df88000 --header_version 0

@@ -34,8 +34,9 @@ on post-fs-data
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
     mkdir /data/vendor/bluedroid 0771 bluetooth bluetooth
 
-    # The MT7668's drivers. They take their firmware from /vendor/firmware
-    # (firmware_class.path on the kernel command line).
+    # The MT7668's drivers. They take their firmware from /vendor/firmware.
+    # The kernel command line has no room for the folder (BoardConfig.mk).
+    write /sys/module/firmware_class/parameters/path /vendor/firmware
     insmod /vendor/lib/modules/wlan_drv_gen4_mt7668.ko
     insmod /vendor/lib/modules/btmtksdio.ko
     exec_background - root bluetooth -- /vendor/bin/cube-btmac

@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 check = importlib.import_module("check-cube-image")
 
 DEVICE = Path(__file__).resolve().parent.parent / "sources/device/lenovo/cube"
-CMDLINE = ("bootopt=64S3,32N2,64N2 androidboot.hardware=mt8167 androidboot.boot_devices=soc/11120000.mmc "
-           "firmware_class.path=/vendor/firmware androidboot.selinux=permissive")
+CMDLINE = ("bootopt=64S3,32N2,64N2 androidboot.hardware=mt8167 androidboot.selinux=permissive "
+           "buildvariant=userdebug")
 
 
 def boot(kernel=b"K" * 5000, ramdisk=98, address=0x40080000, cmdline=CMDLINE, version=0):
@@ -159,6 +159,48 @@ class Boot(unittest.TestCase):
                 problems = check.boot_problems(boot(**wrong), b"K" * 5000)
                 self.assertEqual(len(problems), 1, problems)
                 self.assertIn(word, problems[0])
+
+    def test_only_the_start_of_the_command_line_counts(self):
+        # The first build on a real clock: the bootloader passes on 99 characters, so SELinux enforced and
+        # surfaceflinger could not open the GPU.
+        first = ("bootopt=64S3,32N2,64N2 androidboot.hardware=mt8167 androidboot.boot_devices=soc/11120000.mmc "
+                 "firmware_class.path=/vendor/firmware androidboot.selinux=permissive buildvariant=userdebug")
+        problems = check.boot_problems(boot(cmdline=first), b"K" * 5000)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("androidboot.selinux=permissive", problems[0])
+
+    def test_a_word_cut_in_half_does_not_count(self):
+        word = "androidboot.selinux=permissive"
+        rest = "bootopt=64S3,32N2,64N2 androidboot.hardware=mt8167 "
+        fits = rest + "x" * (98 - len(rest) - len(word)) + " " + word
+        self.assertEqual(len(fits), 99)
+        self.assertEqual(check.boot_problems(boot(cmdline=fits), b"K" * 5000), [])
+        self.assertEqual(len(check.boot_problems(boot(cmdline=fits.replace("x ", "xx ")), b"K" * 5000)), 1)
+
+    def test_the_device_tree_asks_for_what_fits(self):
+        rules = (DEVICE / "BoardConfig.mk").read_text()
+        line = " ".join(re.findall(r"^BOARD_KERNEL_CMDLINE [:+]= (.*)$", rules, re.M))
+        self.assertLessEqual(len(line), 99)
+        self.assertEqual(check.boot_problems(boot(cmdline=line + " buildvariant=userdebug"), b"K" * 5000), [])
+
+    def test_what_did_not_fit_is_set_elsewhere(self):
+        # Android takes the storage device from the fstab's paths, and init sets the firmware folder before
+        # the drivers that read from it.
+        fstab = (DEVICE / "configs/fstab.mt8167").read_text()
+        self.assertIn("/dev/block/platform/soc/11120000.mmc/by-name/vendor ", fstab)
+        init = (DEVICE / "init/init.mt8167.rc").read_text()
+        path = "write /sys/module/firmware_class/parameters/path /vendor/firmware\n"
+        self.assertIn(path, init)
+        self.assertLess(init.index(path), init.index("insmod "))
+
+
+class Graphics(unittest.TestCase):
+    def test_the_gpu_nodes_have_the_gpus_label(self):
+        labels = (DEVICE / "sepolicy/file_contexts").read_text()
+        rules = [line.split() for line in labels.splitlines() if line.startswith("/dev/")]
+        for node in ("/dev/dri/card0", "/dev/dri/renderD128", "/dev/pvr_sync"):
+            with self.subTest(node):
+                self.assertIn("u:object_r:gpu_device:s0", [label for rule, label in rules if re.fullmatch(rule, node)])
 
 
 class Vbmeta(unittest.TestCase):

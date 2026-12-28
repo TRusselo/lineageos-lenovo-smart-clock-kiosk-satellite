@@ -19,8 +19,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 # product goes to Lenovo's oem partition.
 SIZES = {"boot": 33554432, "system": 536870912, "vendor": 67108864, "product": 524288000, "vbmeta": 65536}
-CMDLINE = ("bootopt=64S3,32N2,64N2", "androidboot.hardware=mt8167", "firmware_class.path=/vendor/firmware",
-           "androidboot.boot_devices=soc/11120000.mmc")
+CMDLINE = ("bootopt=64S3,32N2,64N2", "androidboot.hardware=mt8167", "androidboot.selinux=permissive")
+CMDLINE_MAX = 99  # the bootloader (lk) drops what comes after
 MUST_HAVE = (
     # The layer of the Echo Shows
     r"SYSTEM/priv-app/EchoService/", r"SYSTEM/bin/echo_service$", r"SYSTEM/bin/echo-ks-install$",
@@ -77,9 +77,9 @@ def boot_problems(image: bytes, kernel: bytes) -> list:
         problems.append(f"wrong load address: kernel {address:#x}, tags {tags:#x}")
     if version != 0:
         problems.append(f"the boot image has header version {version}, the bootloader knows 0")
-    missing = [word for word in CMDLINE if word not in cmdline.split()]
+    missing = [word for word in CMDLINE if word not in cmdline[:CMDLINE_MAX].split()]
     if missing:
-        problems.append(f"the kernel command line has no {' '.join(missing)}")
+        problems.append(f"the kernel command line has no {' '.join(missing)} in its first {CMDLINE_MAX} characters")
     return problems
 
 
