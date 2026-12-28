@@ -9,7 +9,7 @@ It starts from either system:
 It is for the first Lenovo Smart Clock only, with **CD-24501F** on the label. The Smart Clock Essential and the Smart Clock 2 are other devices, and this would damage them.
 
 > [!CAUTION]
-> **This is new, and has not run on a real clock yet.** It has only run against simulated ones. It erases everything on the clock. The code and docs were written by an AI (Claude) with the author, and there is no warranty.
+> **This is new, and has run on only one real clock.** There it installed LineageOS over the earlier clock project and updated it. Installing from Lenovo's own system, and going back to it, have only run against simulated clocks. Installing erases everything on the clock. The code and docs were written by an AI (Claude) with the author, and there is no warranty.
 
 ## 1. What you need
 

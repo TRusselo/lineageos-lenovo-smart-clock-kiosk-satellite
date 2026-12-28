@@ -2,7 +2,7 @@
 
 Android 11 for the first Lenovo Smart Clock (CD-24501F), made for [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite). It follows [LineageOS for the Echo Shows](https://github.com/jxlarrea/lineageos-echo-kiosk-satellite) by jxlarrea.
 
-**Not ready to install.** Nobody has started it on a clock yet. Until then, use [lenovo-clock-ha-kiosk](https://github.com/TRusselo/lenovo-clock-ha-kiosk), which puts Kiosk Satellite on Lenovo's own system.
+**Not ready to install.** It runs on one real clock and is still being tested, and there is no release yet. Until then, use [lenovo-clock-ha-kiosk](https://github.com/TRusselo/lenovo-clock-ha-kiosk), which puts Kiosk Satellite on Lenovo's own system.
 
 ## What is in it
 
@@ -16,7 +16,7 @@ The clock keeps its partitions. Android's `product` goes on Lenovo's `oem` parti
 
 ## Installing
 
-`lenlin-clock` does it from a Windows, Mac or Linux computer, from Lenovo's own system or from the earlier clock project: see [the guide](docs/installer/GUIDE.md). It has only run against simulated clocks so far.
+`lenlin-clock` does it from a Windows, Mac or Linux computer, from Lenovo's own system or from the earlier clock project: see [the guide](docs/installer/GUIDE.md). On a real clock it has installed LineageOS over the earlier project and updated it. Installing from Lenovo's own system, and `lenlin-clock restore`, have only run against simulated clocks so far.
 
 ## Building
 
