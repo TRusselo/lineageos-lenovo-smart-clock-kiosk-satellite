@@ -67,6 +67,10 @@ A box marked **On the clock** is your turn. It says which button to hold. The sc
 
 For Kiosk Satellite to display best on the clock's small screen, and for Music Assistant to be usable, change the UI scale to 80: **Kiosk Satellite > Settings > Device > Scale UI > 80**.
 
+| Scale UI 100, as installed | Scale UI 80 |
+|---|---|
+| ![Music Assistant at 100: the player and the menu cover most of the screen](ui-scale-100.png) | ![Music Assistant at 80: the artists, the albums and all the player's buttons fit](ui-scale-80.png) |
+
 ## A plain Android tablet
 
 `lenlin-clock setup --no-kiosk` leaves Kiosk Satellite out. There are no Google apps. To bring Kiosk Satellite back later, run `lenlin-clock setup --kiosk`. To go from a kiosk to a tablet, everything on the clock has to be erased again.
