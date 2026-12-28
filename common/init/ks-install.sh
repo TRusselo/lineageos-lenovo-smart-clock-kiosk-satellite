@@ -130,7 +130,8 @@ log "permissions granted"
 # On a GPU that Flutter's Impeller does not work with, as the Smart Clock's,
 # Kiosk Satellite dies before its first picture. It counts those starts and
 # turns to Skia after a few, but Android stops starting it before that. So
-# this starts it until one lasts.
+# this starts it until one lasts. The clock's rom.json asks for Skia from the
+# first start, so there this is only the net below it.
 if $fresh; then
     activity=ProvisionActivity
     tries=0

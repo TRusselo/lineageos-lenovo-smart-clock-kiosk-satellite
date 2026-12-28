@@ -27,6 +27,7 @@ MUST_HAVE = (
     r"SYSTEM/etc/init/init\.kiosk-satellite\.rc$", r"SYSTEM/etc/init/echo-stay-awake\.rc$",
     r"SYSTEM/bin/pryond$", r"VENDOR/overlay/EchoWifiOverlay\.apk$", r"PRODUCT/app/webview/",
     r"SYSTEM/system_ext/priv-app/SystemUI/", r"SYSTEM/media/bootanimation\.zip$",
+    r"SYSTEM/etc/kiosk-satellite/rom\.json$",
     # What starts the clock
     r"ROOT/fstab\.mt8167$", r"VENDOR/etc/fstab\.mt8167$", r"VENDOR/etc/init/hw/init\.mt8167\.rc$",
     r"VENDOR/etc/init/hw/init\.mt8167\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",

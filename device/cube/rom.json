@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "rom": {
+    "id": "lenovo-smart-clock-lineage",
+    "name": "LineageOS for the Lenovo Smart Clock",
+    "device": "Lenovo Smart Clock",
+    "versionProperty": "ro.echo.release",
+    "maintainer": "TRusselo",
+    "maintainerUrl": "https://github.com/TRusselo",
+    "repository": "https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite",
+    "guideUrl": "https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/blob/main/README.md",
+    "license": "Apache-2.0"
+  },
+  "hardware": {
+    "hasBattery": false,
+    "disableImpeller": true,
+    "fixedMicCapture": true
+  }
+}

@@ -26,6 +26,7 @@ test:
 	python3 tests/test_ci_release.py
 	python3 tests/test_release_order.py
 	python3 tests/test_cube_image.py
+	python3 tests/test_cube_manifest.py
 	python3 tests/test_cube_shim.py
 	python3 tests/test_cube_pack.py
 	python3 tests/test_cube_touchd.py
