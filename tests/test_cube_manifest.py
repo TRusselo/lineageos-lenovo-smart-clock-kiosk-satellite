@@ -41,6 +41,10 @@ class Manifest(unittest.TestCase):
         self.assertIn("ECHO_SHOW_OTA := false", (ROOT / "sources/device/lenovo/cube/lineage_cube.mk").read_text())
         self.assertIs(self.manifest["hardware"]["fixedMicCapture"], True)
 
+    def test_it_is_the_home_screen(self):
+        # The app does this by itself only on an image whose updater it knows, and here that is off.
+        self.assertIs(self.manifest["defaults"]["home.enabled"], True)
+
     def test_there_is_no_battery(self):
         self.assertIs(self.manifest["hardware"]["hasBattery"], False)
 

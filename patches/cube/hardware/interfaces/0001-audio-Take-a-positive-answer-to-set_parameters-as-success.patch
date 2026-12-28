@@ -1,0 +1,23 @@
+audio: Take a positive answer to set_parameters as success
+
+A HAL's set_parameters answers 0 or a negative error. The Lenovo Smart
+Clock's in_set_parameters hands on what str_parms_get_str() returned, the
+length of the value, when it is told to use the microphone it already
+uses. That became INVALID_STATE. Android 8 did not look at the answer.
+Android 11's startInput does, so no app could record: "startInput failed,
+status -61".
+
+diff --git a/audio/core/all-versions/default/ParametersUtil.cpp b/audio/core/all-versions/default/ParametersUtil.cpp
+index 0c8e28a..343294e 100755
+--- a/audio/core/all-versions/default/ParametersUtil.cpp
++++ b/audio/core/all-versions/default/ParametersUtil.cpp
+@@ -157,6 +157,9 @@ Result ParametersUtil::setParam(const char* name, const DeviceAddress& address)
+ 
+ Result ParametersUtil::setParams(const AudioParameter& param) {
+     int halStatus = halSetParameters(param.toString().string());
++    // Not an error: some HALs hand on what str_parms_get_str() returned, the
++    // length of the value.
++    if (halStatus > 0) halStatus = 0;
+     return util::analyzeStatus(halStatus);
+ }
+ 

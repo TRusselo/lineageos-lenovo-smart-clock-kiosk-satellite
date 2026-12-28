@@ -15,5 +15,8 @@
     "hasBattery": false,
     "disableImpeller": true,
     "fixedMicCapture": true
+  },
+  "defaults": {
+    "home.enabled": true
   }
 }
