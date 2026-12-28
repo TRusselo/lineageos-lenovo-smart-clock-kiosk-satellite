@@ -20,6 +20,8 @@ SECRET = re.compile(r'name="flutter\.ks\.secret\.remote_auth">([^<]+)<')
 MIC_GAIN_DB = 24
 MIC_SECONDS = 90
 MIC_TIP = f"If the clock hears you badly: Kiosk Satellite's settings, voice, microphone gain +{MIC_GAIN_DB} dB."
+SCALE_TIP = ("For Kiosk Satellite to display best, and for Music Assistant to be usable, change the UI scale: "
+             "**Kiosk Satellite > Settings > Device > Scale UI > 80**.")
 
 
 def page(address: str) -> str:

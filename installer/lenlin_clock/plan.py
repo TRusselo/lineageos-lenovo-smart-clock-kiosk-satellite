@@ -10,7 +10,7 @@ from lenlin_clock.downloads import fetch, load_manifest, platform_entry, require
 from lenlin_clock.engine import Step, Stop, Trouble
 from lenlin_clock.modes import CONNECT, POWER_CYCLE
 from lenlin_clock.runner import Tools, platform_arch, platform_id
-from lenlin_clock.settings import MIC_TIP, MicStep, SaveSettingsStep, page
+from lenlin_clock.settings import MIC_TIP, SCALE_TIP, MicStep, SaveSettingsStep, page
 from lenlin_clock.ui import choose
 from lenlin_clock.windrivers import UsbDkMissing
 
@@ -221,6 +221,7 @@ class CheckStep(Step):
         if not tablet:
             lines.append(f"Kiosk Satellite's settings, from any browser at home: {page(address)}."
                          + (" Import your exported settings there too." if ctx.answer("erase") else ""))
+            lines.append(SCALE_TIP)
             if ctx.state.get("mic_tip"):
                 lines.append(MIC_TIP)
         else:

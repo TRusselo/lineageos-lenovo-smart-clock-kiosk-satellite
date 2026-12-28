@@ -63,6 +63,10 @@ A box marked **On the clock** is your turn. It says which button to hold. The sc
 
 **From the earlier clock project** no buttons should be needed: the tool restarts the clock into fastboot mode over Wi-Fi. Use the computer that set the clock up, because the clock only knows that one. The tool shows the address of Kiosk Satellite's web page, `http://<the clock's address>:2324`. Export your settings there before you go on, and import them on the same page at the end.
 
+## 5. Set the UI scale
+
+For Kiosk Satellite to display best on the clock's small screen, and for Music Assistant to be usable, change the UI scale to 80: **Kiosk Satellite > Settings > Device > Scale UI > 80**.
+
 ## A plain Android tablet
 
 `lenlin-clock setup --no-kiosk` leaves Kiosk Satellite out. There are no Google apps. To bring Kiosk Satellite back later, run `lenlin-clock setup --kiosk`. To go from a kiosk to a tablet, everything on the clock has to be erased again.

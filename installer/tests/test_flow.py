@@ -50,6 +50,17 @@ def test_first_firmware_needs_no_buttons_and_its_settings_are_offered(setup):
     assert "Import your exported settings" in "\n".join(lines[export + 1:])
 
 
+@pytest.mark.parametrize("start", ["stock", "first", "lineage"])
+def test_the_end_says_which_scale_fits_the_screen(setup, start):
+    end = [l for l in setup(Clock(start)).ui.lines if l.startswith("[section] Good to know")]
+    assert len(end) == 1 and "Settings > Device > Scale UI > 80" in end[0] and "Music Assistant" in end[0]
+
+
+def test_a_tablet_gets_no_kiosk_satellite_tip(setup):
+    ctx = setup(Clock("stock"), argv=["--no-kiosk"])
+    assert ctx.code == 0 and "Good to know" in ctx.ui.text and "Scale UI" not in ctx.ui.text
+
+
 def test_a_clock_that_does_not_go_to_fastboot_by_itself(setup):
     c = Clock("first")
     c.enters_fastboot = c.leaves_fastboot = False
