@@ -38,7 +38,7 @@ From the first release after 2026.12.8-r1, the clock updates itself. 2026.12.8-r
 
 The clock checks this project's [releases](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases) a minute after every start, and Kiosk Satellite asks it to check twice a day. A new release shows up as the clock's **Firmware** update in Home Assistant, and in Kiosk Satellite under **About > System**. Install it from either place.
 
-The clock has room for two systems. It downloads the release, checks its checksum and signature, and writes it next to the running system, which takes about two minutes. Then it restarts into the new one. If that is not up after 15 minutes, the clock goes back to the one before. If the clock does not get that far, unplug it and plug it in again: after up to seven failed starts, its bootloader goes back too. Going back has only been tried on simulated clocks so far.
+The clock has room for two systems. It downloads the release, checks its checksum and signature, and writes it next to the running system, which takes about two minutes. Then it restarts into the new one. If the new system is damaged and cannot start, the clock goes back to the one before by itself, in about two minutes. If it starts but is not up after 15 minutes, the clock goes back too. That second case has only been tried on simulated clocks so far. If the clock hangs before that, unplug it and plug it in again: after up to seven failed starts, its bootloader goes back.
 
 On a clock without Kiosk Satellite, LineageOS's Updater in **Settings > System** finds the same releases. It is off otherwise.
 
