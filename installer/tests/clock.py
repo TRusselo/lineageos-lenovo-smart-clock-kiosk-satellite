@@ -261,8 +261,9 @@ class Clock:
         if c == "echo_service status":
             return "Kiosk Satellite: " + (("2026.12.37" + (", device owner" if self.owner else ", not the device owner"))
                                           if self.kiosk else "not installed")
-        if c.startswith("bootctl"):
-            return "rc=0"
+        if c.startswith("bootctl is-slot-marked-successful"):
+            asked = self.slot if "$(bootctl get-current-slot)" in c else "_a" if " 0;" in c else "_b"
+            return "rc=0" if asked == "_b" or self.good_a else "rc=70"
         if c == "setprop ctl.start echo_ks_install":
             if not self.kiosk and self.props["persist.echo.ks_install"] != "0" and not self.installing:
                 self.installing = self.now + 60

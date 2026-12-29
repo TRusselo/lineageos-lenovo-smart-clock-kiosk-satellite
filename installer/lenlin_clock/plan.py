@@ -219,7 +219,7 @@ class CheckStep(Step):
     def run(self, ctx) -> None:
         android.ready(ctx)
         good = android._until(ctx, 60, lambda: android.shell(
-            ctx, "bootctl is-slot-marked-successful 0; echo rc=$?", check=False).endswith("rc=0"))
+            ctx, "bootctl is-slot-marked-successful $(bootctl get-current-slot); echo rc=$?", check=False).endswith("rc=0"))
         address = android.wifi(ctx)[1] or ctx.state["ip"]
         tablet = ctx.answer("tablet")
         lines = [f"The clock's address: {address}."]

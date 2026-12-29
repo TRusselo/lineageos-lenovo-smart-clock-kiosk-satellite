@@ -106,6 +106,16 @@ def test_an_update_of_a_clock_that_updated_itself(setup, online):
     assert c.slot == "_a" and c.boots == 2
 
 
+@pytest.mark.parametrize("a_works", [True, False])
+def test_the_final_check_asks_about_the_slot_that_runs(setup, a_works):
+    """Slot A may hold half an update by then."""
+    c = Clock("lineage").updated_itself("2026.12.7")
+    c.good_a = a_works
+    ctx = setup(c, {"type update or reinstall": "", "Wi-Fi name": ""})
+    assert ctx.code == 0 and c.flashed == []
+    assert "has not marked this start as good" not in ctx.ui.text
+
+
 def test_an_update_can_change_the_network(setup):
     c = Clock("lineage")
     ctx = setup(c, {"type update or reinstall": "update", "Wi-Fi name": "Other", "Password": "password2"})

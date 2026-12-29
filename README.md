@@ -38,11 +38,11 @@ From the first release after 2026.12.8-r1, the clock updates itself. 2026.12.8-r
 
 The clock checks this project's [releases](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases) a minute after every start, and Kiosk Satellite asks it to check twice a day. A new release shows up as the clock's **Firmware** update in Home Assistant, and in Kiosk Satellite under **About > System**. Install it from either place.
 
-The clock has room for two systems. It downloads the release, checks its checksum and signature, and writes it next to the running system, which takes about two minutes. Then it restarts into the new one. If that is not up after 15 minutes, the clock goes back to the one before. If the clock does not get that far, unplug it and plug it in again: after a few failed starts, its bootloader goes back too.
+The clock has room for two systems. It downloads the release, checks its checksum and signature, and writes it next to the running system, which takes about two minutes. Then it restarts into the new one. If that is not up after 15 minutes, the clock goes back to the one before. If the clock does not get that far, unplug it and plug it in again: after up to seven failed starts, its bootloader goes back too. Going back has only been tried on simulated clocks so far.
 
 On a clock without Kiosk Satellite, LineageOS's Updater in **Settings > System** finds the same releases. It is off otherwise.
 
-`lenlin-clock` and `update` still work, for a clock that is not on the internet or does not start. Use version 0.1.1 or newer: older ones cannot update a clock that has updated itself. Kiosk Satellite updates separately.
+`lenlin-clock` and `update` still work, over Wi-Fi and USB. Use version 0.1.1 or newer: older ones cannot update a clock that has updated itself. Kiosk Satellite updates separately.
 
 ## Computers that may control the clock
 
