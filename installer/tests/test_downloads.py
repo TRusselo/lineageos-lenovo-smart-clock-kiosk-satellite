@@ -35,8 +35,8 @@ class RangeHandler(SimpleHTTPRequestHandler):
         body = data[start:]
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
+        RangeHandler.sent += len(body)      # before the client can have all of it
         self.wfile.write(body)
-        RangeHandler.sent += len(body)
 
 
 @pytest.fixture
