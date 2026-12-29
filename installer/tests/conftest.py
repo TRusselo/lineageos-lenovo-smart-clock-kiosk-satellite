@@ -16,7 +16,7 @@ RELEASE = "2026.12.8-r1"
 def online(tmp_path, monkeypatch):
     """Every download as a small file. `online.down` cuts the internet for that many tries."""
     root = tmp_path / "downloads"
-    state = SimpleNamespace(down=0, root=root, gains=[])
+    state = SimpleNamespace(down=0, root=root, gains=[], commands=[], plugin="0.6.2", refuse=(), has=[])
 
     def fetch(name, ctx):
         if state.down:
@@ -45,6 +45,16 @@ def online(tmp_path, monkeypatch):
     def patch(url, json, headers, timeout):
         state.gains.append((url, json))
         return SimpleNamespace(status_code=200, json=lambda: {})
+
+    def post(url, json, headers, timeout):
+        """Kiosk Satellite's commands. `online.refuse` names the ones that fail."""
+        name = url.rsplit("/", 1)[1]
+        state.commands.append((name, json))
+        if name in state.refuse:
+            return SimpleNamespace(status_code=400, json=lambda: {"ok": False, "error": "no"})
+        data = {"previewId": "seen", "compatible": True, "manifest": {"id": "lenovo-clock-touch", "version": state.plugin}}
+        data = {"previewPluginRepository": data, "getPluginState": {"enabled": True, "plugins": state.has}}.get(name, [])
+        return SimpleNamespace(status_code=200, json=lambda: {"ok": True, "data": data})
     for module in (android, flash, mtk, plan, uvrun):
         monkeypatch.setattr(module, "fetch", fetch)
     monkeypatch.setattr(plan, "require_free_space", lambda *a: None)     # not this computer's disk
@@ -56,6 +66,7 @@ def online(tmp_path, monkeypatch):
     monkeypatch.setattr(android, "computer_zone", lambda: "America/Toronto")
     monkeypatch.setattr(flash, "host_key", lambda ctx: KEY)
     monkeypatch.setattr(settings.requests, "patch", patch)
+    monkeypatch.setattr(settings.requests, "post", post)
     return state
 
 

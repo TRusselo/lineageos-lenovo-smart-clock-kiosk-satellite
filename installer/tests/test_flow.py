@@ -342,3 +342,70 @@ def test_every_page_the_tool_names_exists():
     for name, section in pages:
         text = (root / "docs/installer" / name).read_text()
         assert not section or re.search(rf"^#+ {section}$", text, re.M), (name, section)
+
+
+PLUGIN = "https://github.com/TRusselo/lenovo-clock-touch"
+
+
+def test_the_touch_plugin_comes_from_its_repository(setup, online):
+    """From there and not from a file, or Kiosk Satellite never offers its updates."""
+    c = Clock("stock")
+    ctx = setup(c)
+    finished(ctx, c)
+    assert online.commands == [
+        ("previewPluginRepository", {"url": PLUGIN}), ("installPluginRepository", {"previewId": "seen", "trusted": True}),
+        ("enablePlugin", {"id": "lenovo-clock-touch"}), ("setPluginsEnabled", {"enabled": True})]
+    assert "Lenovo Clock Touch 0.6.2 is installed" in ctx.ui.text
+
+
+def test_the_touch_plugin_can_be_left_out(setup, online):
+    finished(setup(c := Clock("stock"), {"bring it up to date": "skip"}), c)
+    assert online.commands == []
+
+
+def test_a_tablet_is_not_asked_about_the_plugin(setup, online):
+    ctx = setup(c := Clock("stock"), argv=["--no-kiosk"])
+    finished(ctx, c)
+    assert online.commands == [] and "Clock Touch" not in ctx.ui.text
+
+
+@pytest.mark.parametrize("typed", ["", "update"])
+def test_an_update_offers_the_plugin_too(setup, online, typed):
+    """Plugins somebody paused stay paused, so there is no setPluginsEnabled."""
+    ctx = setup(c := Clock("lineage"), {"Wi-Fi name": "", "type update or reinstall": typed})
+    assert ctx.code == 0 and c.kiosk
+    assert [n for n, _ in online.commands] == ["getPluginState", "previewPluginRepository", "installPluginRepository", "enablePlugin"]
+
+
+@pytest.mark.parametrize("has, after", [
+    ("0.6.2", []),
+    ("0.7.0", []),
+    ("0.5.0", ["installPluginRepository"]),         # and it stays off if somebody turned it off
+])
+def test_a_plugin_that_is_there_is_only_brought_up_to_date(setup, online, has, after):
+    online.has = [{"id": "lenovo-clock-touch", "version": has, "enabled": False}]
+    ctx = setup(Clock("lineage"), {"Wi-Fi name": "", "type update or reinstall": "update"})
+    assert ctx.code == 0
+    assert [n for n, _ in online.commands] == ["getPluginState", "previewPluginRepository", *after]
+
+
+@pytest.mark.parametrize("start, typed", [("first", ""), ("lineage", "reinstall")])
+def test_an_erased_clock_gets_it_like_a_new_one(setup, online, start, typed):
+    finished(setup(c := Clock(start), {"type update or reinstall": typed}), c)
+    assert [n for n, _ in online.commands] == ["previewPluginRepository", "installPluginRepository", "enablePlugin", "setPluginsEnabled"]
+
+
+def test_a_plugin_made_before_this_system_is_not_installed(setup, online):
+    online.plugin = "0.5.0"
+    ctx = setup(c := Clock("stock"))
+    finished(ctx, c)
+    assert [n for n, _ in online.commands] == ["previewPluginRepository"]
+    assert "no version for LineageOS yet" in ctx.ui.text
+
+
+@pytest.mark.parametrize("name", ["previewPluginRepository", "installPluginRepository", "enablePlugin"])
+def test_a_plugin_that_does_not_install_stops_nothing(setup, online, name):
+    online.refuse = (name,)
+    ctx = setup(c := Clock("stock"))
+    finished(ctx, c)
+    assert "Settings > Plugin Manager" in ctx.ui.text and PLUGIN in ctx.ui.text

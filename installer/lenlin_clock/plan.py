@@ -10,7 +10,7 @@ from lenlin_clock.downloads import fetch, load_manifest, platform_entry, require
 from lenlin_clock.engine import Step, Stop, Trouble
 from lenlin_clock.modes import CONNECT, POWER_CYCLE
 from lenlin_clock.runner import Tools, platform_arch, platform_id
-from lenlin_clock.settings import MIC_TIP, SCALE_TIP, MicStep, SaveSettingsStep, page
+from lenlin_clock.settings import MIC_TIP, SCALE_TIP, MicStep, PluginStep, SaveSettingsStep, page
 from lenlin_clock.ui import choose
 from lenlin_clock.windrivers import UsbDkMissing
 
@@ -125,6 +125,10 @@ def ask_all(ctx, args) -> dict:
     answers["zone"] = android.computer_zone()
     ui.say("LineageOS comes without an app store. F-Droid is one with free and open apps, and no account.")
     answers["fdroid"] = choose(ui, "Type yes to install F-Droid, or press Enter for none: ", "yes")
+    if not tablet:
+        ui.say("The **Lenovo Clock Touch** plugin lets Kiosk Satellite use taps on the clock's case, shakes and turns. It is from "
+               "this project, and runs inside Kiosk Satellite with all its rights.")
+        answers["plugin"] = not choose(ui, "Press Enter to install it or bring it up to date, or type skip: ", "skip")
     if args.wakeword:
         answers["wakeword"] = str(Path(args.wakeword).resolve())
     if answers["install"] and start != "stock":
@@ -258,6 +262,8 @@ def steps(start: str, answers: dict) -> list:
         plan.append(android.KioskStep())
         if install and erase:
             plan.append(MicStep())
+        if answers.get("plugin"):
+            plan.append(PluginStep())
         if answers.get("wakeword"):
             plan.append(wakeword.WakeWordStep())
     if answers.get("fdroid"):
