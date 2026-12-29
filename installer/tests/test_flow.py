@@ -96,6 +96,16 @@ def test_an_update_keeps_everything(setup, online):
     assert "export" not in ctx.ui.text
 
 
+def test_an_update_of_a_clock_that_updated_itself(setup, online):
+    """It runs from slot B then, and has to start slot A again, with everything on it."""
+    c = Clock("lineage").updated_itself("2026.12.7")
+    data = c.data
+    ctx = setup(c, {"type update or reinstall": "update", "Wi-Fi name": ""})
+    finished(ctx, c)
+    assert c.flashed == ALL[:5] + ["misc"] and c.data == data and c.wifi == "HomeNet"
+    assert c.slot == "_a" and c.boots == 2
+
+
 def test_an_update_can_change_the_network(setup):
     c = Clock("lineage")
     ctx = setup(c, {"type update or reinstall": "update", "Wi-Fi name": "Other", "Password": "password2"})

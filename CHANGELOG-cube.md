@@ -1,5 +1,14 @@
 # Lenovo Smart Clock changelog
 
+## Unreleased
+
+### Added
+- **The clock updates itself.** A new release shows up as the clock's **Firmware** update in Home Assistant and under **About > System** in Kiosk Satellite. The clock writes it next to the running system and restarts into it. If the new system does not start, the clock goes back to the one before. To get this version on a clock with 2026.12.8-r1, run `lenlin-clock` once more and type `update`.
+- **LineageOS's Updater**, in Settings > System, for a clock without Kiosk Satellite. It is off while Kiosk Satellite is installed, which shows updates itself.
+
+### Installer
+- `lenlin-clock` 0.1.1 also updates a clock that has updated itself. Older versions cannot.
+
 ## 2026.12.8-r1 - 2026-12-29
 
 ### Added

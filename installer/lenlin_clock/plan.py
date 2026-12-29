@@ -69,7 +69,8 @@ class FindStep(Step):
         if start == "lineage":
             now = {"kiosk": bool(android.kiosk(ctx)[0]), "ssid": android.wifi(ctx)[0],
                    "tablet": android.getprop(ctx, "persist.echo.ks_install") == "0"}
-        ctx.state.update(now=now, had=android.getprop(ctx, "ro.echo.release"), start=start)
+        ctx.state.update(now=now, had=android.getprop(ctx, "ro.echo.release"), start=start,
+                         slot=android.getprop(ctx, "ro.boot.slot_suffix"))
         ctx.ui.keep("Found the clock. It runs " + (f"LineageOS {ctx.state['had']}." if start == "lineage" else
                                                    "the first project's firmware, with Kiosk Satellite."))
 
@@ -232,7 +233,8 @@ class CheckStep(Step):
                 lines.append(MIC_TIP)
         else:
             lines.append("A factory reset brings Kiosk Satellite back. To leave it out again: lenlin-clock setup --no-kiosk")
-        lines += ["For the next version of LineageOS, run lenlin-clock again and type update. Your apps and settings stay.",
+        lines += ["New versions of LineageOS show up " + ("in Settings > System > Updater" if tablet else "in Kiosk Satellite's About page and in "
+                  "Home Assistant") + ". Your apps and settings stay.",
                   "The guide: " + doc("GUIDE.md")]
 
         def closing():

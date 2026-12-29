@@ -13,6 +13,7 @@ out="$RELEASES/cube/$RELEASE"
 name="lineageos-lenovo-smart-clock-kiosk-satellite-$RELEASE-cube.zip"
 (cd "$out" && sha256sum -c "$name.sha256")
 LIDAR_OTA_KEY="${LIDAR_OTA_KEY:-/keys/release-key.pem}" scripts/sign-release.sh "$out/$name"
+python3 scripts/list-cube-update.py "$out/$name" "$GITHUB_REPO" >"$out/updates.json"
 
 git fetch -q "$out/repo.bundle" HEAD
 commit="$(git rev-parse FETCH_HEAD)"
@@ -27,6 +28,6 @@ push "https://github.com/$GITHUB_REPO.git" x-access-token "$GITHUB_TOKEN"
 
 {
   cat "$out/notes.md"
-  printf '\n### Installing\n\nSee the [README](https://github.com/%s#readme).\n\nSHA-256: `%s`\n' \
+  printf '\n### Updating\n\nInstall it from the clock'"'"'s **Firmware** entity in Home Assistant or from Kiosk Satellite'"'"'s remote admin. A clock with 2026.12.8-r1 needs `lenlin-clock` once more. For a first install, see the [README](https://github.com/%s#readme).\n\nSHA-256: `%s`\n' \
     "$GITHUB_REPO" "$(cut -d' ' -f1 "$out/$name.sha256")"
 } | python3 scripts/ci/publish.py "$RELEASE" "$out/$name"

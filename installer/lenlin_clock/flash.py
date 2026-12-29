@@ -191,7 +191,7 @@ def host_key(ctx) -> str:
 
 
 def install(ctx) -> None:
-    """Slot A, and with "erase" also user storage and the note for the first start."""
+    """Slot A, and with "erase" also user storage and the note for the first start. An update keeps both."""
     erase, ssid = ctx.answer("erase"), ctx.answer("ssid") or ""
     if erase and ssid and ctx.state.get("password") is None:
         ctx.state["password"] = android.ask_password(ctx, ssid)       # a rerun: it was not saved
@@ -210,6 +210,11 @@ def install(ctx) -> None:
             note.write_bytes(misc.build(misc.note(kiosk=not ctx.answer("tablet"), key=key, ssid=ssid,
                                                   password=ctx.state.get("password") or "")))
             pairs = [*pairs, (zeros, "userdata"), (note, "misc")]
+        elif ctx.state.get("slot") == "_b":
+            # The clock updated itself into slot B, and would start that again. B stays the one to fall back to.
+            slots = Path(folder) / "misc.img"
+            slots.write_bytes(misc.build(b""))
+            pairs = [*pairs, (slots, "misc")]
         write(ctx, pairs, "Installing LineageOS, about 3 minutes")
     leave_fastboot(ctx, serial)
 

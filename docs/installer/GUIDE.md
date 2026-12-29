@@ -84,7 +84,7 @@ The commands below are typed in a terminal in the unzipped folder: `lenlin-clock
 
 | Command | What it does |
 |---|---|
-| `lenlin-clock` | On a clock with LineageOS: type `update` for the newest version. Your apps and settings stay |
+| `lenlin-clock` | On a clock with LineageOS: type `update` for the newest version. Your apps and settings stay. The clock also [updates itself](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite#updates) |
 | `lenlin-clock wifi` | Another Wi-Fi network, or a fixed address |
 | `lenlin-clock wakeword FOLDER` | Adds your own files for Amazon's wake words. None come with this project |
 | `lenlin-clock status` | What the clock says about itself |

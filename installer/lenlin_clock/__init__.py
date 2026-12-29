@@ -1,6 +1,6 @@
 """lenlin-clock: put LineageOS on a Lenovo Smart Clock, step by step."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 REPO = "TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite"
 DOCS_URL = f"https://github.com/{REPO}/blob/main/docs/installer"

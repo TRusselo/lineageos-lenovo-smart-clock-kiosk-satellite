@@ -49,6 +49,8 @@ class Clock:
         converted = system != "stock"
         self.misc = misc.build(b"") if converted else bytes(misc.MISC_SIZE)
         self.good_a = converted
+        self.slot_b = None                  # the LineageOS an update by the clock itself put there
+        self.slot = "_a"
         self.unlocked = [converted, converted]
         self.data = "theirs, for " + ("lineage" if system == "lineage" else "8.1")
         self.secure = secure
@@ -81,6 +83,14 @@ class Clock:
         if converted:
             self.running = self.parts["system"]
             self.boots = 1
+
+    def updated_itself(self, release):
+        """The clock's own updater put a newer release into slot B, and the clock runs it."""
+        self.slot_b = self.running = release
+        self.slot = "_b"
+        self.misc = self.misc[:misc.AB_OFFSET] + misc.ab_block(misc.Slot(14, 0, True), misc.Slot(15, 0, True)) \
+            + self.misc[misc.AB_OFFSET + misc.AB_SIZE:]
+        return self
 
     # time
 
@@ -125,7 +135,9 @@ class Clock:
             pass
         whole = len(set(self.parts.values())) == 1 and "half" not in self.parts.values()
         system = self.parts["system"]
-        if a[0] and (self.good_a or a[1] > 0) and whole and system != "stock" and all(self.unlocked):
+        if not a[0] and self.slot_b:
+            self.next = [(self.now + 60, lambda: self._up(self.slot_b, "_b"))]
+        elif a[0] and (self.good_a or a[1] > 0) and whole and system != "stock" and all(self.unlocked):
             lineage = system != "first"
             if self.boots_wrong or self.data == "theirs, for " + ("8.1" if lineage else "lineage"):
                 self.boots_wrong = max(0, self.boots_wrong - 1)
@@ -137,8 +149,9 @@ class Clock:
         else:
             self.next = [(self.now + 60, lambda: self._up("stock"))]
 
-    def _up(self, system):
-        self.running, self.good_a = system, self.good_a or system != "stock"
+    def _up(self, system, slot="_a"):
+        self.running, self.slot = system, slot
+        self.good_a = self.good_a or (system != "stock" and slot == "_a")
         self.boots += 1
         if not self.is_lineage():
             return
@@ -225,7 +238,8 @@ class Clock:
     def shell(self, c):
         if c.startswith("getprop "):
             return {"ro.product.device": "cube" if self.is_lineage() else "mt8167s_som", "sys.boot_completed": "1",
-                    "ro.echo.release": self.running if self.is_lineage() else "", "ro.serialno": SERIAL}.get(
+                    "ro.echo.release": self.running if self.is_lineage() else "", "ro.serialno": SERIAL,
+                    "ro.boot.slot_suffix": self.slot}.get(
                         c[8:], self.props.get(c[8:], ""))
         if c == "id -u":
             return "0" if self.root else "2000"

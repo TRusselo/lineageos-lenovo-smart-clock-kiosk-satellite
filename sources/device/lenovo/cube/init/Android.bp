@@ -28,3 +28,9 @@ sh_binary {
     src: "cube-setup.sh",
     vendor: true,
 }
+
+sh_binary {
+    name: "cube-update",
+    src: "cube-update.sh",
+    vendor: true,
+}

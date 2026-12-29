@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.util.Base64;
@@ -50,6 +51,10 @@ import java.util.zip.ZipFile;
  * and that signature. twrp-update.sh then installs it, run by TWRP from an
  * openrecoveryscript. An Echo Show has a single slot, so one install does it.
  *
+ * A device with two slots names a service in ro.echo.ota.service instead. It
+ * installs the zip into the slot that is not running, while Android runs, and
+ * restarts into it.
+ *
  * It runs inside system_server with EchoService, so nothing it does may throw
  * out of its worker.
  */
@@ -59,7 +64,7 @@ final class SystemUpdate {
     static final String CHANGED = "me.jxl.echo.service.SYSTEM_UPDATE_CHANGED";
 
     private static final String RELEASES =
-            "https://api.github.com/repos/TRusselo/lineageos-lenovo-smart-display-kiosk-satellite/releases?per_page=100";
+            "https://api.github.com/repos/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases?per_page=100";
     // Another releases list in GitHub's format, to test an update before it
     // is published. The release signature is checked all the same.
     private static final String RELEASES_PROPERTY = "persist.echo.ota.releases";
@@ -78,6 +83,11 @@ final class SystemUpdate {
     // twrp-update.sh reboots itself, except after a failure that may have
     // left system half written. Then the Show stays in TWRP, where adb works.
     private static final String ORS_TEXT = "cmd /sbin/sh " + STEP_SCRIPT + "\n";
+    // Installs the zip without TWRP. Leaves its outcome in RESULT, and
+    // restarts the device itself after an update that worked.
+    private static final String SERVICE = SystemProperties.get("ro.echo.ota.service", "");
+    private static final File TRIAL = new File(DIR, "trial");
+    private static final long SERVICE_TIMEOUT_MS = 30 * 60 * 1000;
     private static final String UPDATE_BINARY = "META-INF/com/google/android/update-binary";
     private static final String METADATA = "META-INF/com/android/metadata";
     // Written by releasetools.py: the release the zip holds.
@@ -237,6 +247,13 @@ final class SystemUpdate {
                 }
                 Log.i(TAG, "update to " + version + ": " + result);
                 cleanUp();
+                if (!SERVICE.isEmpty()) {
+                    // The bootloader goes back to the old slot when the new
+                    // one does not start, so the running release decides.
+                    if (version.equals(mCurrent)) result = "ok";
+                    else if (result.isEmpty()) result = "the update was interrupted";
+                    else if ("ok".equals(result)) result = "the new system did not start, so the old one is back";
+                }
                 if ("ok".equals(result)) {
                     synchronized (SystemUpdate.this) {
                         mLatest = "";
@@ -470,25 +487,47 @@ final class SystemUpdate {
                 copy(in, UPDATER);
             }
         }
-        try (InputStream in = new FileInputStream(SCRIPT)) {
-            copy(in, STEP_SCRIPT);
+        if (SERVICE.isEmpty()) {
+            try (InputStream in = new FileInputStream(SCRIPT)) {
+                copy(in, STEP_SCRIPT);
+            }
         }
         writeText(PENDING, "version=" + latest + "\n");
     }
 
     // Reboots into TWRP to install update.zip.
-    private void startInstall() throws IOException {
+    private void startInstall() throws IOException, UpdateFailure {
         RESULT.delete();
         trimTwrpLog();
+        if (!SERVICE.isEmpty()) {
+            runService();
+            return;
+        }
         writeText(ORS, ORS_TEXT);
         setState("installing", -1);
         Log.i(TAG, "rebooting into TWRP to install the update");
         ((PowerManager) mContext.getSystemService(Context.POWER_SERVICE)).reboot("recovery");
     }
 
+    // Stays "installing" after a good install: the service restarts the device.
+    private void runService() throws UpdateFailure {
+        setState("installing", -1);
+        Log.i(TAG, "starting " + SERVICE + " to install the update");
+        SystemProperties.set("ctl.start", SERVICE);
+        long end = SystemClock.elapsedRealtime() + SERVICE_TIMEOUT_MS;
+        while (SystemClock.elapsedRealtime() < end) {
+            String result = readText(RESULT).trim();
+            if ("ok".equals(result)) return;
+            if (!result.isEmpty()) throw new UpdateFailure(result.replaceFirst("^failed *", ""));
+            SystemClock.sleep(1000);
+        }
+        SystemProperties.set("ctl.stop", SERVICE);
+        throw new UpdateFailure("the update took too long");
+    }
+
     // Everything but the error and TWRP's log.
     private static void cleanUp() {
-        for (File file : new File[] { ZIP, PART, UPDATER, STEP_SCRIPT, RESULT, PENDING }) {
+        for (File file : new File[] { ZIP, PART, UPDATER, STEP_SCRIPT, RESULT, PENDING, TRIAL }) {
             file.delete();
         }
         trimTwrpLog();

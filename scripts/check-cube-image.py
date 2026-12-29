@@ -28,6 +28,9 @@ MUST_HAVE = (
     r"SYSTEM/bin/pryond$", r"VENDOR/overlay/EchoWifiOverlay\.apk$", r"PRODUCT/app/webview/",
     r"SYSTEM/system_ext/priv-app/SystemUI/", r"SYSTEM/media/bootanimation\.zip$",
     r"SYSTEM/etc/kiosk-satellite/rom\.json$",
+    # System updates, with Kiosk Satellite and without
+    r"SYSTEM/etc/echo-ota/release-key\.pem$", r"VENDOR/bin/cube-update$", r"PRODUCT/priv-app/KioskUpdater/",
+    r"PRODUCT/etc/permissions/privapp_whitelist_org\.lineageos\.updater\.xml$",
     # What starts the clock
     r"ROOT/fstab\.mt8167$", r"VENDOR/etc/fstab\.mt8167$", r"VENDOR/etc/init/hw/init\.mt8167\.rc$",
     r"VENDOR/etc/init/hw/init\.mt8167\.usb\.rc$", r"VENDOR/ueventd\.rc$", r"VENDOR/etc/vintf/manifest\.xml$",
@@ -56,7 +59,6 @@ MUST_HAVE = (
 )
 MUST_NOT_HAVE = (
     r"SYSTEM/priv-app/BiscuitService/", r"SYSTEM/bin/ks-install$", r"SYSTEM/etc/biscuit-ota/",
-    r"SYSTEM/priv-app/KioskUpdater/",  # there is no recovery that could install its updates
     r"(SYSTEM|VENDOR)/(.*/)?libamznaec_shim\.so$", r"SYSTEM/priv-app/LineageSetupWizard/",
     r".*/lib(pryon|pryonConfig|watermars|AFEMetadataDecoder|blu_native_toolkit)\.so$",
     r".*/liboemcrypto\.so$",  # another chip's
@@ -345,7 +347,8 @@ def check(path: Path, vendor: Path, release: str) -> list:
         problems += bootctrl_problems(files, found.get("ro.treble.enabled"))
         problems += adb_problems(found)
         problems += panel_problems(found)
-        for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-clock-ks"), ("ro.echo.ota", "0"),
+        for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-clock-ks"), ("ro.echo.ota", "1"),
+                           ("ro.echo.ota.service", "cube_update_ks"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "mt8167"),
                            ("ro.hardware.egl", "mtk"), ("ro.hardware.gralloc", "mt8167"), ("ro.hardware.bootctrl", "avb"),
                            ("ro.sf.lcd_density", "240"), ("ro.product.vendor.device", "cube")):

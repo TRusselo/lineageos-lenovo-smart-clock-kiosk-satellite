@@ -41,6 +41,8 @@ on post-fs-data
     insmod /vendor/lib/modules/btmtksdio.ko
     exec_background - root bluetooth -- /vendor/bin/cube-btmac
 
+    start cube_update_guard
+
 on boot
     # Backlight. The bootloader leaves it at 1 of 255, so the boot animation
     # would not show.
@@ -75,6 +77,26 @@ on property:sys.boot_completed=1
     exec_background - root root -- /system/bin/bootctl mark-boot-successful
 
     swapon_all /vendor/etc/fstab.mt8167
+
+# System updates into the slot that is not running (cube-update.sh): started by
+# EchoService for Kiosk Satellite, or by LineageOS's Updater without it.
+service cube_update_ks /vendor/bin/cube-update install /data/system/echo-ota
+    user root
+    group root
+    disabled
+    oneshot
+
+service cube_update_app /vendor/bin/cube-update install /data/lineageos_updates/install
+    user root
+    group root
+    disabled
+    oneshot
+
+service cube_update_guard /vendor/bin/cube-update guard
+    user root
+    group root
+    disabled
+    oneshot
 
 # Rooted adb on debuggable builds, as on the Echos.
 on post-fs-data && property:ro.debuggable=1

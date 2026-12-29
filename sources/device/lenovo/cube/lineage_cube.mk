@@ -8,10 +8,8 @@ $(call inherit-product, device/lenovo/cube/device.mk)
 $(call inherit-product, vendor/lineage/config/common_mini_tablet_wifionly.mk)
 
 # The Kiosk Satellite Edition layer of the Echo Shows, without the echo
-# canceller for Amazon's MT8163 audio HAL, and without system updates: the
-# clock has no recovery to install them from.
+# canceller for Amazon's MT8163 audio HAL.
 ECHO_SHOW_AMZNAEC := false
-ECHO_SHOW_OTA := false
 $(call inherit-product, vendor/kiosk-satellite/config/common.mk)
 $(call inherit-product, vendor/kiosk-satellite/config/show.mk)
 $(call inherit-product, device/kiosk-satellite/cube/device.mk)

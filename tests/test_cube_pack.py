@@ -20,15 +20,17 @@ class Pack(unittest.TestCase):
         with zipfile.ZipFile(source, "w") as images:
             for name in names:
                 images.writestr(f"{name}.img", f"{name} data" * 1000)
-        done = subprocess.run([sys.executable, SCRIPT, source, "2026.12.8-r1", target], capture_output=True, text=True)
+        build = Path(folder.name) / "build.prop"
+        build.write_text("ro.build.date.utc=1\nro.lineage.build.version=18.1\nro.lineage.releasetype=UNOFFICIAL\n")
+        done = subprocess.run([sys.executable, SCRIPT, source, "2026.12.8-r1", build, target], capture_output=True, text=True)
         return done, target
 
     def test_product_goes_to_the_oem_partition(self):
         done, target = self.pack(("boot", "system", "vendor", "product", "vbmeta", "userdata"))
         self.assertEqual(done.returncode, 0, done.stderr)
         with zipfile.ZipFile(target) as release:
-            self.assertEqual(sorted(release.namelist()),
-                             ["boot.img", "oem.img", "release.json", "system.img", "vbmeta.img", "vendor.img"])
+            self.assertEqual(sorted(name for name in release.namelist() if name.endswith(".img")),
+                             ["boot.img", "oem.img", "system.img", "vbmeta.img", "vendor.img"])
             self.assertEqual(release.read("oem.img"), b"product data" * 1000)
             about = json.loads(release.read("release.json"))
         self.assertEqual((about["device"], about["release"]), ("cube", "2026.12.8-r1"))

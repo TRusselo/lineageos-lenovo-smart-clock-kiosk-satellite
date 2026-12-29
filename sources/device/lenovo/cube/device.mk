@@ -122,6 +122,7 @@ PRODUCT_PACKAGES += \
 # first stage takes them from the fstab in the root.
 PRODUCT_PACKAGES += \
     cube-setup \
+    cube-update \
     init.mt8167.rc \
     init.mt8167.usb.rc
 

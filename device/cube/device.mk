@@ -13,6 +13,18 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.media_vol_default=8
 
+# System updates go into the slot that is not running, by this service instead
+# of TWRP (sources/device/lenovo/cube/init/cube-update.sh).
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.echo.ota.service=cube_update_ks
+
+# LineageOS's own Updater, for a clock without Kiosk Satellite
+# (common/init/ks-install.sh turns it on and off). It reads the list
+# scripts/list-cube-update.py makes for the newest release. The address is in
+# the app (patches/cube/packages/apps/Updater): too long for a property.
+PRODUCT_PACKAGES += \
+    KioskUpdater
+
 # What Kiosk Satellite calls this image and links as its source, and what it
 # has to know of the clock: no battery, a graphics driver Flutter's Impeller
 # crashes on, and a mute switch that silences the microphone

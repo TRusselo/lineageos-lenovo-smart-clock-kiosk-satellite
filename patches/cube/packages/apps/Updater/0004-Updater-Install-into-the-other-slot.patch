@@ -1,0 +1,227 @@
+Updater: Install into the other slot
+
+The clock has no recovery to install a zip from. The app now has the clock's
+own service do it, as Kiosk Satellite's updates do, and reads what it says.
+
+diff --git a/src/org/lineageos/updater/UpdaterReceiver.java b/src/org/lineageos/updater/UpdaterReceiver.java
+index e3a5b5f..cf7ecf9 100644
+--- a/src/org/lineageos/updater/UpdaterReceiver.java
++++ b/src/org/lineageos/updater/UpdaterReceiver.java
+@@ -94,7 +94,11 @@ public class UpdaterReceiver extends BroadcastReceiver {
+             SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences(context);
+             pref.edit().remove(Constants.PREF_NEEDS_REBOOT_ID).apply();
+ 
+-            if (shouldShowUpdateFailedNotification(context)) {
++            // "ok" only says the new slot was written. The bootloader goes back to the old one
++            // when it does not start, and then the build is still the same.
++            String result = Utils.readInstallResult(context);
++            Utils.clearInstallPath(context);
++            if (result.startsWith("failed") || shouldShowUpdateFailedNotification(context)) {
+                 pref.edit().putBoolean(Constants.PREF_INSTALL_NOTIFIED, true).apply();
+                 showUpdateFailedNotification(context);
+             }
+diff --git a/src/org/lineageos/updater/UpdatesListAdapter.java b/src/org/lineageos/updater/UpdatesListAdapter.java
+index 91760eb..886e1fd 100644
+--- a/src/org/lineageos/updater/UpdatesListAdapter.java
++++ b/src/org/lineageos/updater/UpdatesListAdapter.java
+@@ -181,16 +181,17 @@ public class UpdatesListAdapter extends RecyclerView.Adapter<UpdatesListAdapter.
+             viewHolder.mProgressBar.setIndeterminate(update.getStatus() == UpdateStatus.STARTING);
+             viewHolder.mProgressBar.setProgress(update.getProgress());
+         } else if (mUpdaterController.isInstallingUpdate(downloadId)) {
+-            setButtonAction(viewHolder.mAction, Action.CANCEL_INSTALLATION, downloadId, true);
+             boolean notAB = !mUpdaterController.isInstallingABUpdate();
+-            viewHolder.mProgressText.setText(notAB ? R.string.dialog_prepare_zip_message :
++            // The clock's service cannot be stopped half way, and restarts the clock when done.
++            setButtonAction(viewHolder.mAction, Action.CANCEL_INSTALLATION, downloadId, !notAB);
++            viewHolder.mProgressText.setText(notAB ? R.string.installing_update :
+                     update.getFinalizing() ?
+                             R.string.finalizing_package :
+                             R.string.preparing_ota_first_boot);
+             String percentage = NumberFormat.getPercentInstance().format(
+                     update.getInstallProgress() / 100.f);
+             viewHolder.mPercentage.setText(percentage);
+-            viewHolder.mProgressBar.setIndeterminate(false);
++            viewHolder.mProgressBar.setIndeterminate(notAB);
+             viewHolder.mProgressBar.setProgress(update.getInstallProgress());
+         } else if (mUpdaterController.isVerifyingUpdate(downloadId)) {
+             setButtonAction(viewHolder.mAction, Action.INSTALL, downloadId, false);
+diff --git a/src/org/lineageos/updater/controller/UpdateInstaller.java b/src/org/lineageos/updater/controller/UpdateInstaller.java
+index 9735429..e3f56ba 100644
+--- a/src/org/lineageos/updater/controller/UpdateInstaller.java
++++ b/src/org/lineageos/updater/controller/UpdateInstaller.java
+@@ -17,8 +17,11 @@ package org.lineageos.updater.controller;
+ 
+ import android.content.Context;
+ import android.content.SharedPreferences;
++import android.os.PowerManager;
+ import android.os.SystemClock;
+ import android.os.SystemProperties;
++import android.system.ErrnoException;
++import android.system.Os;
+ import android.util.Log;
+ 
+ import androidx.preference.PreferenceManager;
+@@ -31,11 +34,21 @@ import org.lineageos.updater.model.UpdateStatus;
+ 
+ import java.io.File;
+ import java.io.IOException;
++import java.io.InputStream;
++import java.nio.file.Files;
++import java.nio.file.StandardCopyOption;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipFile;
+ 
+ class UpdateInstaller {
+ 
+     private static final String TAG = "UpdateInstaller";
+ 
++    // sources/device/lenovo/cube/init/cube-update.sh
++    private static final String SERVICE = "cube_update_app";
++    private static final String UPDATE_BINARY = "META-INF/com/google/android/update-binary";
++    private static final long INSTALL_TIMEOUT_MS = 30 * 60 * 1000;
++
+     private static UpdateInstaller sInstance = null;
+     private static String sInstallingUpdate = null;
+ 
+@@ -95,15 +108,71 @@ class UpdateInstaller {
+         }
+     }
+ 
++    /**
++     * Has the clock's own service install the update the way EchoService does: into the slot that
++     * is not running, while Android runs. The service restarts the clock after one that worked.
++     */
+     private void installPackage(File update, String downloadId) {
+-        try {
+-            android.os.RecoverySystem.installPackage(mContext, update);
+-        } catch (IOException e) {
+-            Log.e(TAG, "Could not install update", e);
+-            mUpdaterController.getActualUpdate(downloadId)
+-                    .setStatus(UpdateStatus.INSTALLATION_FAILED);
+-            mUpdaterController.notifyUpdateChange(downloadId);
++        synchronized (UpdateInstaller.class) {
++            sInstallingUpdate = downloadId;
++        }
++        mUpdaterController.getActualUpdate(downloadId).setStatus(UpdateStatus.INSTALLING);
++        mUpdaterController.notifyUpdateChange(downloadId);
++        new Thread(() -> {
++            PowerManager.WakeLock lock = mContext.getSystemService(PowerManager.class)
++                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Updater:install");
++            lock.acquire(INSTALL_TIMEOUT_MS);
++            try {
++                runService(update);
++            } catch (IOException | ErrnoException | RuntimeException e) {
++                Log.e(TAG, "Could not install update", e);
++                Utils.clearInstallPath(mContext);
++                synchronized (UpdateInstaller.class) {
++                    sInstallingUpdate = null;
++                }
++                mUpdaterController.getActualUpdate(downloadId)
++                        .setStatus(UpdateStatus.INSTALLATION_FAILED);
++                mUpdaterController.notifyUpdateChange(downloadId);
++            } finally {
++                if (lock.isHeld()) {
++                    lock.release();
++                }
++            }
++        }).start();
++    }
++
++    private void runService(File update) throws IOException, ErrnoException {
++        File dir = Utils.getInstallPath(mContext);
++        Utils.clearInstallPath(mContext);
++        if (!dir.isDirectory() && !dir.mkdir()) {
++            throw new IOException("Could not create " + dir);
++        }
++        try (ZipFile zip = new ZipFile(update)) {
++            ZipEntry entry = zip.getEntry(UPDATE_BINARY);
++            if (entry == null) {
++                throw new IOException("The update has no " + UPDATE_BINARY);
++            }
++            try (InputStream in = zip.getInputStream(entry)) {
++                Files.copy(in, new File(dir, "update-binary").toPath(),
++                        StandardCopyOption.REPLACE_EXISTING);
++            }
++        }
++        // The zip keeps its name, for another try if this one fails.
++        Os.symlink(update.getAbsolutePath(), new File(dir, "update.zip").getPath());
++        SystemProperties.set("ctl.start", SERVICE);
++        long end = SystemClock.elapsedRealtime() + INSTALL_TIMEOUT_MS;
++        while (SystemClock.elapsedRealtime() < end) {
++            String result = Utils.readInstallResult(mContext);
++            if (result.equals("ok")) {
++                return;
++            }
++            if (!result.isEmpty()) {
++                throw new IOException(result);
++            }
++            SystemClock.sleep(1000);
+         }
++        SystemProperties.set("ctl.stop", SERVICE);
++        throw new IOException("The update took too long");
+     }
+ 
+     private synchronized void prepareForUncryptAndInstall(UpdateInfo update) {
+diff --git a/src/org/lineageos/updater/controller/UpdaterService.java b/src/org/lineageos/updater/controller/UpdaterService.java
+index 41f7767..a320b41 100644
+--- a/src/org/lineageos/updater/controller/UpdaterService.java
++++ b/src/org/lineageos/updater/controller/UpdaterService.java
+@@ -376,9 +376,7 @@ public class UpdaterService extends Service {
+                 mNotificationBuilder.setSmallIcon(R.drawable.ic_system_update);
+                 mNotificationBuilder.setProgress(0, 0, false);
+                 mNotificationStyle.setSummaryText(null);
+-                String text = UpdateInstaller.isInstalling() ?
+-                        getString(R.string.dialog_prepare_zip_message) :
+-                        getString(R.string.installing_update);
++                String text = getString(R.string.installing_update);
+                 mNotificationStyle.bigText(text);
+                 if (ABUpdateInstaller.isInstallingUpdate(this)) {
+                     mNotificationBuilder.addAction(android.R.drawable.ic_media_pause,
+diff --git a/src/org/lineageos/updater/misc/Utils.java b/src/org/lineageos/updater/misc/Utils.java
+index f967248..d58fa08 100644
+--- a/src/org/lineageos/updater/misc/Utils.java
++++ b/src/org/lineageos/updater/misc/Utils.java
+@@ -44,6 +44,7 @@ import java.io.BufferedReader;
+ import java.io.File;
+ import java.io.FileReader;
+ import java.io.IOException;
++import java.nio.file.Files;
+ import java.util.ArrayList;
+ import java.util.Enumeration;
+ import java.util.HashSet;
+@@ -77,6 +78,35 @@ public class Utils {
+         return new File(context.getString(R.string.download_path));
+     }
+ 
++    /** What the clock's update service needs, and what it says about the update. */
++    public static File getInstallPath(Context context) {
++        return new File(getDownloadPath(context), "install");
++    }
++
++    public static void clearInstallPath(Context context) {
++        File[] files = getInstallPath(context).listFiles();
++        if (files == null) {
++            return;
++        }
++        for (File file : files) {
++            // The log stays, for a report about an update that failed.
++            if (!file.getName().endsWith(".log")) {
++                //noinspection ResultOfMethodCallIgnored
++                file.delete();
++            }
++        }
++    }
++
++    /** "ok", "failed" and a reason, or nothing while no update was installed. */
++    public static String readInstallResult(Context context) {
++        try {
++            return new String(Files.readAllBytes(
++                    new File(getInstallPath(context), "result").toPath())).trim();
++        } catch (IOException e) {
++            return "";
++        }
++    }
++
+     public static File getExportPath(Context context) {
+         File dir = new File(context.getExternalFilesDir(null),
+                 context.getString(R.string.export_path));

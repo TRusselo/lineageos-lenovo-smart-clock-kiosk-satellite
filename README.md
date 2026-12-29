@@ -34,7 +34,15 @@ For Kiosk Satellite to display best, and for Music Assistant to be usable, chang
 
 ## Updates
 
-The clock does not update itself. Run `lenlin-clock` again and type `update`: it installs the newest [release](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases), and your apps and settings stay. Kiosk Satellite updates separately.
+From the first release after 2026.12.8-r1, the clock updates itself. 2026.12.8-r1 cannot: run `lenlin-clock` once more and type `update`. Your apps and settings stay.
+
+The clock checks this project's [releases](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases) a minute after every start, and Kiosk Satellite asks it to check twice a day. A new release shows up as the clock's **Firmware** update in Home Assistant, and in Kiosk Satellite under **About > System**. Install it from either place.
+
+The clock has room for two systems. It downloads the release, checks its checksum and signature, and writes it next to the running system, which takes about two minutes. Then it restarts into the new one. If that is not up after 15 minutes, the clock goes back to the one before. If the clock does not get that far, unplug it and plug it in again: after a few failed starts, its bootloader goes back too.
+
+On a clock without Kiosk Satellite, LineageOS's Updater in **Settings > System** finds the same releases. It is off otherwise.
+
+`lenlin-clock` and `update` still work, for a clock that is not on the internet or does not start. Use version 0.1.1 or newer: older ones cannot update a clock that has updated itself. Kiosk Satellite updates separately.
 
 ## Computers that may control the clock
 
@@ -47,11 +55,10 @@ adb connect CLOCK_ADDRESS
 adb shell echo_service adb wifi off
 ```
 
-`lenlin-clock` cannot reach the clock after that, not even to update it.
+`lenlin-clock` cannot reach the clock after that. The clock still updates itself.
 
 ## Known gaps
 
-- No updates from the clock itself or from Home Assistant.
 - [Lenovo Clock Touch](https://github.com/TRusselo/lenovo-clock-touch), the plugin for taps on the case, is still being adjusted for this system.
 - SELinux does not enforce its rules.
 

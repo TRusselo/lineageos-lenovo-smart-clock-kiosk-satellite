@@ -92,8 +92,8 @@ CUBE_MK=$CUBE/lineage_cube.mk
 for layer in vendor/kiosk-satellite/config/common.mk vendor/kiosk-satellite/config/show.mk device/kiosk-satellite/cube/device.mk; do
   grep -q "$layer" "$CUBE_MK" || fail "cube does not inherit $layer"
 done
-# It has no canceller for Amazon's sound driver and no recovery that installs updates.
-for switch in 'ECHO_SHOW_AMZNAEC := false' 'ECHO_SHOW_OTA := false'; do
+# It has no canceller for Amazon's sound driver.
+for switch in 'ECHO_SHOW_AMZNAEC := false'; do
   [[ "$(grep -n -F "$switch" "$CUBE_MK" | cut -d: -f1)" -lt \
      "$(grep -n 'vendor/kiosk-satellite/config/common.mk' "$CUBE_MK" | cut -d: -f1)" ]] ||
     fail "cube does not set $switch before it inherits the layers"

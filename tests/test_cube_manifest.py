@@ -37,19 +37,17 @@ class Manifest(unittest.TestCase):
         self.assertIs(self.manifest["hardware"]["disableImpeller"], True)
 
     def test_a_muted_microphone_is_not_taken_for_a_broken_one(self):
-        # The app only assumes this by itself where ro.echo.ota is 1, and here it is 0.
-        self.assertIn("ECHO_SHOW_OTA := false", (ROOT / "sources/device/lenovo/cube/lineage_cube.mk").read_text())
+        # The app assumes nothing by itself for an image that has this file.
         self.assertIs(self.manifest["hardware"]["fixedMicCapture"], True)
 
     def test_it_is_the_home_screen(self):
-        # The app does this by itself only on an image whose updater it knows, and here that is off.
         self.assertIs(self.manifest["defaults"]["home.enabled"], True)
 
     def test_there_is_no_battery(self):
         self.assertIs(self.manifest["hardware"]["hasBattery"], False)
 
-    def test_it_promises_no_updates(self):
-        # Nothing on the clock could install them.
+    def test_updates_are_found_by_property(self):
+        # The app asks EchoService where ro.echo.ota is 1. An "ota" section is for other updaters.
         self.assertNotIn("ota", self.manifest)
 
     def test_the_image_has_it_where_the_app_looks(self):

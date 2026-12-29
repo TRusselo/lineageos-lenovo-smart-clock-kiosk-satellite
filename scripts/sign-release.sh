@@ -28,6 +28,12 @@ esac
 
 ZIP="$1"
 PUBLIC="${OTA_PUBLIC:-$PUBLIC}"
+# The clock also has LineageOS's Updater, which wants Android's own signature.
+# That one is part of the zip, so it comes first.
+if [[ "$ZIP" == *-cube.zip ]]; then
+  python3 "$REPO_ROOT/scripts/sign-whole-zip.py" "$ZIP" "$KEY" "${OTA_CERT:-$REPO_ROOT/common/ota/release-key.x509.pem}"
+  (cd "$(dirname "$ZIP")" && sha256sum "$(basename "$ZIP")" >"$(basename "$ZIP").sha256")
+fi
 openssl dgst -sha256 -sign "$KEY" -out "$ZIP.sig" "$ZIP"
 # Check it the way the Echo will, with the key its image ships.
 openssl dgst -sha256 -verify "$PUBLIC" -signature "$ZIP.sig" "$ZIP"
