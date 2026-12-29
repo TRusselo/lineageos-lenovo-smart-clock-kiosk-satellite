@@ -33,9 +33,10 @@ FIND = ("Which system does the clock have now?\n"
         "**Lenovo's own**, as it came: press Enter.\n"
         "**Kiosk Satellite or LineageOS**: type the clock's address, such as 10.0.0.23. " + android.WHERE.split(". ", 1)[1]
         + " On the first project's firmware: Settings, then About device.")
-REFUSED = ("The clock at {} runs, but does not know this computer. Use the computer that set the clock up. On this one, "
-           "LineageOS can still be installed, which erases the clock. To keep Kiosk Satellite's settings, export them first, "
-           "at http://{}:2324 in a browser.")
+REFUSED = ("The clock at {} runs, but does not know this computer yet.\n"
+           "- If its screen asks about debugging, tap Allow there and press Enter here. Nothing is erased.\n"
+           "- If it asks nothing, use the computer that set the clock up. On this one, LineageOS can still be installed, "
+           "which erases the clock. To keep Kiosk Satellite's settings, export them first, at http://{}:2324 in a browser.")
 
 
 class FindStep(Step):
@@ -54,6 +55,7 @@ class FindStep(Step):
             if typed == "refused":
                 where = ctx.state.pop("refused")
                 ctx.ui.say(REFUSED.format(where, where))
+                ctx.ui.physical(android.ALLOW)
                 if choose(ctx.ui, "Type erase to go on that way, or press Enter to try again: ", "erase"):
                     ctx.state.update(start="stock", ip=None, serial=None, converted=True)
                     return

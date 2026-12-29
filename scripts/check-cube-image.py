@@ -260,6 +260,13 @@ def service_problems(manifests: list, wanted: tuple) -> list:
             if not any(f"<name>{service}</name>" in text for text in manifests)]
 
 
+def adb_problems(found: dict) -> list:
+    """adb listens on the network, so it must ask before it lets a computer in."""
+    if found.get("ro.adb.secure") == "1":
+        return []
+    return [f"ro.adb.secure is {found.get('ro.adb.secure')!r}, not '1': anyone on the network gets in"]
+
+
 def egl_problems(library: bytes) -> list:
     """Lenovo's graphics driver keeps a freed window when an app has a context without one. Takes libEGL.so."""
     if b"EGL_KHR_surfaceless_context" not in library:
@@ -327,6 +334,7 @@ def check(path: Path, vendor: Path, release: str) -> list:
             if name in files:
                 found.update(properties(target.read(name).decode()))
         problems += bootctrl_problems(files, found.get("ro.treble.enabled"))
+        problems += adb_problems(found)
         for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-clock-ks"), ("ro.echo.ota", "0"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "mt8167"),
                            ("ro.hardware.egl", "mtk"), ("ro.hardware.gralloc", "mt8167"), ("ro.hardware.bootctrl", "avb"),

@@ -194,6 +194,18 @@ class Boot(unittest.TestCase):
         self.assertLess(init.index(path), init.index("insmod "))
 
 
+class Adb(unittest.TestCase):
+    def test_a_computer_needs_approval(self):
+        """adb listens on the network. The clock's screen asks before it lets a new computer in."""
+        self.assertEqual(check.adb_problems({"ro.adb.secure": "1"}), [])
+        for open_one in ({"ro.adb.secure": "0"}, {}):
+            with self.subTest(open_one):
+                self.assertEqual(len(check.adb_problems(open_one)), 1)
+
+    def test_the_build_does_not_turn_that_off(self):
+        self.assertNotIn("WITH_ADB_INSECURE", (DEVICE / "lineage_cube.mk").read_text())
+
+
 class Graphics(unittest.TestCase):
     def test_the_gpu_nodes_have_the_gpus_label(self):
         labels = (DEVICE / "sepolicy/file_contexts").read_text()

@@ -98,6 +98,7 @@ It erases LineageOS and everything else on the clock, and asks you to hold the b
 
 - **It stops, or you closed it.** Run the same command again. `lenlin-clock setup --restart` begins again from the start.
 - **The clock does not show up on USB.** Hold VOLUME UP before the power goes in, not after. Then try another cable or USB port.
+- **You use another computer than the one that installed LineageOS.** The clock's screen asks about debugging. Tick the box to always allow it and tap **Allow**, then run the tool again.
 - **The tool does not find the clock on Wi-Fi.** If the clock shows a list of networks, choose yours there: the password had a typo. If it is connected, type its address into the tool. Some routers keep devices apart, often on a guest network.
 - **LineageOS does not start.** Type `again` when the tool offers it.
 - **The clock shows nothing at all.** Unplug its power for three seconds. Fastboot and BROM mode are part of the clock itself and do not depend on what is installed.

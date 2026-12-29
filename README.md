@@ -36,9 +36,11 @@ For Kiosk Satellite to display best, and for Music Assistant to be usable, chang
 
 The clock does not update itself. Run `lenlin-clock` again and type `update`: it installs the newest [release](https://github.com/TRusselo/lineageos-lenovo-smart-clock-kiosk-satellite/releases), and your apps and settings stay. Kiosk Satellite updates separately.
 
-## Your network can control the clock
+## Computers that may control the clock
 
-adb works over Wi-Fi on port 5555 without a password, because the clock's USB port is for accessories once Android runs. Anyone on your network can control the clock this way, so keep it on a network you trust. This turns it off, also after restarts and updates:
+adb works over Wi-Fi on port 5555, because the clock's USB port is for accessories once Android runs. The clock only lets in computers you approved. The one you install with is approved already. For another, the clock's screen asks about debugging the first time it connects: tap **Allow**.
+
+This turns adb over Wi-Fi off, also after restarts and updates:
 
 ```sh
 adb connect CLOCK_ADDRESS

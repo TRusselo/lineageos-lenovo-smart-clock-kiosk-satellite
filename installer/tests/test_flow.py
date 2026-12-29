@@ -189,6 +189,16 @@ def test_a_clock_that_another_computer_set_up(setup):
     assert "export them first" in ctx.ui.text and not any("make the copy" in a for a in ctx.ui.asked)
 
 
+def test_an_update_from_another_computer_only_needs_a_tap(setup):
+    c = Clock("lineage")
+    c.keys = {"another computer"}
+    data = c.data
+    ctx = setup(c, {"type update or reinstall": "update", "Wi-Fi name": ""})
+    finished(ctx, c)
+    boxes = [b for b in ctx.ui.boxes if "Tap **Allow**" in b]
+    assert len(boxes) == 1 and c.data == data and "userdata" not in c.flashed
+
+
 def test_a_clock_that_forgot_the_key_asks_on_its_screen(setup, monkeypatch):
     from lenlin_clock import flash
     monkeypatch.setattr(flash, "host_key", lambda ctx: "")

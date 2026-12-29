@@ -3,10 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# adb without a key prompt, until the first image is known to show a screen
-# that can answer one.
-WITH_ADB_INSECURE := true
-
 $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_no_telephony.mk)
 $(call inherit-product, device/lenovo/cube/device.mk)
 $(call inherit-product, vendor/lineage/config/common_mini_tablet_wifionly.mk)
