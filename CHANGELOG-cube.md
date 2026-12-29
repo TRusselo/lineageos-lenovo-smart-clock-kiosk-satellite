@@ -1,6 +1,6 @@
 # Lenovo Smart Clock changelog
 
-## Unreleased
+## 2026.12.8-r1 - 2026-12-29
 
 ### Added
 - **LineageOS 18.1 for the Lenovo Smart Clock (CD-24501F)**, with the Kiosk Satellite Edition layer of the Echo Shows. It runs on one clock so far.
