@@ -260,6 +260,13 @@ def service_problems(manifests: list, wanted: tuple) -> list:
             if not any(f"<name>{service}</name>" in text for text in manifests)]
 
 
+def egl_problems(library: bytes) -> list:
+    """Lenovo's graphics driver keeps a freed window when an app has a context without one. Takes libEGL.so."""
+    if b"EGL_KHR_surfaceless_context" not in library:
+        return []
+    return ["libEGL.so offers EGL_KHR_surfaceless_context, which stops apps in Lenovo's graphics driver"]
+
+
 def bootctrl_problems(files: list, treble) -> list:
     """Without this module no start is ever marked as good, and the bootloader gives up on the slot."""
     places = ["VENDOR"] + (["SYSTEM"] if treble == "false" else [])
@@ -313,6 +320,8 @@ def check(path: Path, vendor: Path, release: str) -> list:
             problems += doze_problems(framework_dump(target.read(framework), vendor.parents[2]))
         else:
             problems.append(f"missing {framework}")
+        egl = "SYSTEM/lib/libEGL.so"
+        problems += egl_problems(target.read(egl)) if egl in files else [f"missing {egl}"]
         found = {}
         for name in ("SYSTEM/build.prop", "ROOT/default.prop", "VENDOR/build.prop"):
             if name in files:

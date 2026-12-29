@@ -1,0 +1,32 @@
+From 5dfbc7485607c86c4adc29038a7a7d785b0fddc6 Mon Sep 17 00:00:00 2001
+From: Tristyn Russelo <1154815+TRusselo@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:27:42 -0600
+Subject: [PATCH] libEGL: Do not offer contexts without a surface
+
+The GE8300's driver from Android 8.1 can keep its pointer to the last window
+when a context goes on without one, for example after a window that was gone
+before it was drawn. Once that window is destroyed, the next window whose
+size changed stops the app in eglMakeCurrent. Without the extension hwui,
+SurfaceFlinger and apps use a 1x1 pbuffer, which the driver handles.
+---
+ opengl/libs/EGL/egl_platform_entries.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/opengl/libs/EGL/egl_platform_entries.cpp b/opengl/libs/EGL/egl_platform_entries.cpp
+index b68a7cd..f0edd15 100755
+--- a/opengl/libs/EGL/egl_platform_entries.cpp
++++ b/opengl/libs/EGL/egl_platform_entries.cpp
+@@ -112,7 +112,9 @@ char const * const gExtensionString  =
+         "EGL_KHR_fence_sync "
+         "EGL_KHR_create_context "
+         "EGL_KHR_config_attribs "
+-        "EGL_KHR_surfaceless_context "
++        // Not EGL_KHR_surfaceless_context: the PowerVR driver of the Smart Clock
++        // can keep the last window after a switch to none. It then uses that
++        // window's freed memory at the next one that changed size.
+         "EGL_KHR_stream "
+         "EGL_KHR_stream_fifo "
+         "EGL_KHR_stream_producer_eglsurface "
+-- 
+2.98.0
+

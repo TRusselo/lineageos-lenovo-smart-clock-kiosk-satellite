@@ -202,6 +202,12 @@ class Graphics(unittest.TestCase):
             with self.subTest(node):
                 self.assertIn("u:object_r:gpu_device:s0", [label for rule, label in rules if re.fullmatch(rule, node)])
 
+    def test_apps_are_not_told_they_can_go_without_a_window(self):
+        """Lenovo's driver then draws to a window it has freed, and the app stops."""
+        offered = b"EGL_KHR_config_attribs \0EGL_KHR_surfaceless_context EGL_KHR_stream "
+        self.assertEqual(len(check.egl_problems(offered)), 1)
+        self.assertEqual(check.egl_problems(b"EGL_KHR_config_attribs EGL_KHR_stream "), [])
+
 
 class Vbmeta(unittest.TestCase):
     def test_accepts_the_right_one(self):
