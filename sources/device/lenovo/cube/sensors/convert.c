@@ -22,7 +22,9 @@ bool accel_convert(uint8_t range, const uint8_t raw[6], float out[3]) {
         case 0x0c: full = 16; break;
         default: return false;
     }
-    for (int i = 0; i < 3; i++) out[i] = axis(raw + 2 * i, full);
+    out[0] = -axis(raw + 2, full);
+    out[1] = axis(raw, full);
+    out[2] = axis(raw + 4, full);
     return true;
 }
 

@@ -288,10 +288,19 @@ class Partitions(unittest.TestCase):
 
 
 class Screen(unittest.TestCase):
-    def test_the_picture_starts_turned(self):
-        """The panel is upright and the clock lies on its side."""
-        defaults = (DEVICE / "overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml").read_text()
-        self.assertIn('<integer name="def_user_rotation">1</integer>', defaults)
+    def test_the_panel_is_declared_as_mounted_sideways(self):
+        """A user rotation does not last: the navigation bar resets it at every start."""
+        found = check.properties((DEVICE / "system.prop").read_text())
+        self.assertEqual(check.panel_problems(found), [])
+        self.assertEqual(len(check.panel_problems({})), 1)
+        overlay = DEVICE / "overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml"
+        self.assertFalse(overlay.exists() and "def_user_rotation" in overlay.read_text())
+
+    def test_the_touchscreen_turns_with_it(self):
+        """Android looks for the file under the name the kernel driver gives."""
+        self.assertIn("touch.orientation = ORIENTATION_90", (DEVICE / "configs/idc/mtk-tpd.idc").read_text())
+        self.assertIn("/usr/idc/mtk-tpd.idc", (DEVICE / "device.mk").read_text())
+        self.assertTrue(any(re.search(pattern, "VENDOR/usr/idc/mtk-tpd.idc") for pattern in check.MUST_HAVE))
 
     def test_it_turns_on_either_side(self):
         """Android leaves out one of the four ways, which is the clock on its left side."""

@@ -13,8 +13,9 @@
 #define PROXIMITY_NEAR 90
 #define PROXIMITY_FAR 70
 
-/* The BMA253's six data registers to m/s2. The chip's axes are the panel's.
- * range is its register 0x0f. False when the chip has no such range. */
+/* The BMA253's six data registers to m/s2. The chip's axes are the panel's,
+ * which is mounted sideways: out has the axes of the clock on its base. range
+ * is its register 0x0f. False when the chip has no such range. */
 bool accel_convert(uint8_t range, const uint8_t raw[6], float out[3]);
 
 /* An LTR-578 light count to lux, on Lenovo's scale. */

@@ -41,6 +41,7 @@ MUST_HAVE = (
     r"VENDOR/etc/audio_policy_configuration\.xml$", r"VENDOR/etc/a2dp_audio_policy_configuration\.xml$",
     r"(SYSTEM|VENDOR)/lib/hw/audio\.a2dp\.default\.so$", r"VENDOR/lib/libbase_shim\.so$",
     r"SYSTEM/lib/libutilscallstack\.so$", r"VENDOR/bin/smartclockd$", r"VENDOR/etc/init/smartclockd\.rc$",
+    r"VENDOR/usr/idc/mtk-tpd\.idc$",
     # Sensors and taps on the case
     r"VENDOR/lib/hw/sensors\.mt8167\.so$", r"VENDOR/bin/hw/android\.hardware\.sensors@1\.0-service$",
     r"VENDOR/lib/hw/android\.hardware\.sensors@1\.0-impl\.so$", r"VENDOR/bin/clocktouchd$",
@@ -267,6 +268,14 @@ def adb_problems(found: dict) -> list:
     return [f"ro.adb.secure is {found.get('ro.adb.secure')!r}, not '1': anyone on the network gets in"]
 
 
+def panel_problems(found: dict) -> list:
+    """The panel is mounted sideways. Android has to know, or the picture starts upright."""
+    turn = found.get("ro.surface_flinger.primary_display_orientation")
+    if turn == "ORIENTATION_90":
+        return []
+    return [f"ro.surface_flinger.primary_display_orientation is {turn!r}, not 'ORIENTATION_90'"]
+
+
 def egl_problems(library: bytes) -> list:
     """Lenovo's graphics driver keeps a freed window when an app has a context without one. Takes libEGL.so."""
     if b"EGL_KHR_surfaceless_context" not in library:
@@ -335,6 +344,7 @@ def check(path: Path, vendor: Path, release: str) -> list:
                 found.update(properties(target.read(name).decode()))
         problems += bootctrl_problems(files, found.get("ro.treble.enabled"))
         problems += adb_problems(found)
+        problems += panel_problems(found)
         for name, want in (("ro.echo.release", release), ("ro.echo.hostname", "lenovo-clock-ks"), ("ro.echo.ota", "0"),
                            ("ro.product.first_api_level", "27"), ("ro.hardware.audio.primary", "mt8167"),
                            ("ro.hardware.egl", "mtk"), ("ro.hardware.gralloc", "mt8167"), ("ro.hardware.bootctrl", "avb"),

@@ -8,7 +8,8 @@
 - **Widevine L3**, for apps and websites that ask for it.
 - **Sensors.** Android gets the clock's motion, light and proximity sensors, so the screen can turn with the clock and dim with the room.
 - **adb only lets in computers you approved.** The computer you install with is approved already. The clock's screen asks about any other.
-- **Taps on the case** reach the Lenovo Clock Touch plugin without root. The plugin is still being adjusted for this system.
+- **Taps on the case** reach the Lenovo Clock Touch plugin without root. The plugin is still being adjusted for this system. `lenlin-clock` installs it from its own repository once it has a version for LineageOS (0.6.2), and Kiosk Satellite then shows its updates.
+- **The picture starts the right way up**, from the boot animation on.
 
 ### Known gaps
 - Updates need the installer, `lenlin-clock`.

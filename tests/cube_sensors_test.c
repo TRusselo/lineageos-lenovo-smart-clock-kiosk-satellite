@@ -11,6 +11,8 @@ static void put(uint8_t* b, double g, double full) {
     b[1] = (uint8_t)(raw >> 8);
 }
 
+/* x, y and z are the chip's, and the panel's. Android gets the clock's, with the
+ * panel on its side. */
 static void check(uint8_t range, double full, double x, double y, double z) {
     uint8_t b[6];
     float out[3];
@@ -18,11 +20,17 @@ static void check(uint8_t range, double full, double x, double y, double z) {
     put(b + 2, y, full);
     put(b + 4, z, full);
     assert(accel_convert(range, b, out));
-    assert(fabs(out[0] - x * 9.80665) < 0.05 && fabs(out[1] - y * 9.80665) < 0.05 && fabs(out[2] - z * 9.80665) < 0.05);
+    assert(fabs(out[0] + y * 9.80665) < 0.05 && fabs(out[1] - x * 9.80665) < 0.05 && fabs(out[2] - z * 9.80665) < 0.05);
 }
 
 /* Android's own rule for turning the screen (WindowOrientationListener). */
-static int rotation(double x, double y) {
+static int rotation(double chip_x, double chip_y) {
+    uint8_t b[6] = {0};
+    float out[3];
+    put(b, chip_x, 2);
+    put(b + 2, chip_y, 2);
+    assert(accel_convert(0x03, b, out));
+    double x = out[0], y = out[1];
     double angle = -atan2(-x, y) * 180 / M_PI;
     if (angle < 0) angle += 360;
     return ((int)angle + 45) / 90 % 4;
@@ -37,11 +45,11 @@ int main(void) {
     uint8_t none[6] = {0};
     assert(!accel_convert(0x00, none, out));
 
-    /* As the clock measured: on its base the picture is on its side (1), on
-     * its left side 2 and on its right side 0. */
-    assert(rotation(0.92, -0.01) == 1);
-    assert(rotation(0.02, -0.98) == 2);
-    assert(rotation(-0.02, 0.90) == 0);
+    /* As the clock measured: on its base the picture is not turned (0), on
+     * its left side 1 and on its right side 3. */
+    assert(rotation(0.92, -0.01) == 0);
+    assert(rotation(0.02, -0.98) == 1);
+    assert(rotation(-0.02, 0.90) == 3);
 
     /* Lenovo's own scale. */
     assert(light_convert(0) == 0);

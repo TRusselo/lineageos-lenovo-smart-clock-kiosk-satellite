@@ -141,6 +141,10 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.distinct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.distinct.xml \
     frameworks/native/data/etc/tablet_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/tablet_core_hardware.xml
 
+# The touchscreen, under the name its kernel driver gives.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/idc/mtk-tpd.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/mtk-tpd.idc
+
 # Sensors (sensors/), and taps on the case for the Lenovo Clock Touch plugin of
 # Kiosk Satellite (touch/)
 PRODUCT_PACKAGES += \
