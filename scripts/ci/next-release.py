@@ -6,11 +6,13 @@ usage: scripts/ci/next-release.py release <new upstream tag or ""> <upstream tag
 
 A release has the number of the upstream release in it and -r with a count of
 the builds of it here: 2026.12.8-r1, 2026.12.8-r2, then 2026.12.9-r1. The r
-is for Home Assistant, which puts a plain -10 before -9.
+is for Home Assistant, which puts a plain -10 before -9. A build that was not
+published keeps its number too: a clock may run it.
 
 Upstream's changes come from its changelog of the Echo Show 8 (1st gen), crown.
 """
 import datetime
+import os
 import re
 import sys
 from pathlib import Path
@@ -58,12 +60,18 @@ def upstream_changes(crown: str, athena: str, old: str, new: str) -> str:
     return "".join(taken) or "- Nothing in it changes this clock.\n"
 
 
-def release(text: str, date: str, upstream: str, new: bool, changes: str = ""):
+def built(folder: str) -> list:
+    """The numbers of the builds the pipeline has kept, published or not."""
+    return [path.name for path in Path(folder, "cube").glob("*-r*")] if folder else []
+
+
+def release(text: str, date: str, upstream: str, new: bool, changes: str = "", built: list = ()):
     """upstream is the release that is in, new says whether this release brings it."""
     base = upstream.rpartition("-")[2]
     if not re.fullmatch(r"\d+\.\d+\.\d+", base):
         raise ValueError(f"no upstream release to number after: {upstream!r}")
     used = [int(n) for n in re.findall(rf"^## {re.escape(base)}-r(\d+) ", text, re.M)]
+    used += [int(m[1]) for m in (re.fullmatch(rf"{re.escape(base)}-r(\d+)", name) for name in built) if m]
     number = f"{base}-r{max(used, default=0) + 1}"
     heading = f"## {number} - {date}\n"
     if new:
@@ -91,7 +99,8 @@ def main() -> None:
             crown, athena = (Path(f"CHANGELOG-{name}.md") for name in ("crown", "athena"))
             if crown.exists() and athena.exists():
                 changes = upstream_changes(crown.read_text(), athena.read_text(), old, tag)
-        text, number = release(CHANGELOG.read_text(), datetime.date.today().isoformat(), tag or old, bool(tag), changes)
+        text, number = release(CHANGELOG.read_text(), datetime.date.today().isoformat(), tag or old, bool(tag), changes,
+                               built(os.environ.get("RELEASES", "")))
         CHANGELOG.write_text(text)
         print(number)
     else:

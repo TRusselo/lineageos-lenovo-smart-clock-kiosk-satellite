@@ -6,6 +6,8 @@ usage: scripts/ci/publish.py <release> <zip>
 Needs GITHUB_TOKEN with write access to the contents of GITHUB_REPO only.
 The release stays a draft until every file is up and has the right size, so
 nobody ever gets half of one.
+
+With PRERELEASE=1 it becomes a pre-release, which clocks and lenlin-clock skip.
 """
 import json
 import os
@@ -45,6 +47,7 @@ def main() -> None:
             call("DELETE", f"{API}/releases/{old['id']}")  # an earlier run that did not finish
     draft = call("POST", f"{API}/releases", json.dumps({
         "tag_name": tag, "name": f"Lenovo Smart Clock {release}", "draft": True,
+        "prerelease": os.environ.get("PRERELEASE") == "1",
         "body": sys.stdin.read()}).encode())
     upload = draft["upload_url"].split("{")[0]
     for file in files:

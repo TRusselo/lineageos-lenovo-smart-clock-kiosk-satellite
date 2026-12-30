@@ -3,7 +3,8 @@
 # starts it, or someone by hand, never a push or a merge request.
 #
 # Start it with FORCE=1 to release changes made here without a new upstream
-# release. PUBLISH=0 stops after the checks.
+# release. PUBLISH=0 stops after the checks. PRERELEASE=1 publishes a
+# pre-release, which clocks skip until it is made a release on GitHub.
 #
 # GITHUB_SYNC=0 takes no commits from GitHub, for as long as the repository
 # there is private.

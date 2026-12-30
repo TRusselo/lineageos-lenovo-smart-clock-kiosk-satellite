@@ -2,11 +2,14 @@
 """The release pipeline: donut's changes reach lidar's copy of its files, a
 clash stops, and each release gets the next version."""
 import importlib.util
+import io
+import json
 import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 CI = Path(__file__).resolve().parent.parent / "scripts/ci"
 
@@ -20,6 +23,7 @@ def load(name):
 
 port = load("port-donut")
 version = load("next-release")
+publish = load("publish")
 
 DONUT = "sources/device/amazon/donut"
 LIDAR = "sources/device/amazon/lidar"
@@ -100,6 +104,18 @@ class NextRelease(unittest.TestCase):
             self.assertNotIn("upstream", version.notes(text))
         self.assertEqual(version.release(text, "2027-01-02", "crown-2026.12.80", True)[1], "2026.12.80-r1")
 
+    def test_a_number_that_was_built_is_not_used_again(self):
+        """A clock with an unpublished test build would never be offered a release of the same number."""
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("2026.12.8-r1", "2026.12.8-r2", "2026.12.7-r9", "notes"):
+                (Path(folder) / "cube" / name).mkdir(parents=True)
+            built = version.built(folder)
+        text = "# C\n\n## 2026.12.8-r1 - 2026-12-28\n\n- x\n"
+        self.assertEqual(version.release(text, "2026-12-30", "crown-2026.12.8", False, built=built)[1], "2026.12.8-r3")
+        self.assertEqual(version.release(text, "2026-12-30", "crown-2026.12.9", True, built=built)[1], "2026.12.9-r1")
+        self.assertEqual(version.built("/nowhere"), [])
+        self.assertEqual(version.built(""), [])
+
     def test_a_release_needs_an_upstream_number(self):
         with self.assertRaises(ValueError):
             version.release("# L\n", "2027-01-02", "", False)
@@ -152,6 +168,37 @@ ATHENA = """# Echo Show 8 (2nd gen) changelog
 ### Changed
 - **The guide explains DNS.** Text.
 """
+
+
+class Publish(unittest.TestCase):
+    def published(self, **env):
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / "x-cube.zip"
+            for file in (image, Path(f"{image}.sig"), Path(f"{image}.sha256"), image.with_name("updates.json")):
+                file.write_bytes(b"12345")
+            sent = []
+
+            def call(method, url, data=None, *_):
+                if method == "GET":
+                    return []
+                if "name=" in url:
+                    return {"size": 5, "state": "uploaded"}
+                sent.append((method, json.loads(data)))
+                return {"id": 1, "upload_url": "https://uploads/x{?name}", "html_url": "https://x"}
+            with mock.patch.object(publish, "call", call), mock.patch("sys.argv", ["publish.py", "2026.12.8-r3", str(image)]), \
+                    mock.patch("sys.stdin", io.StringIO("notes")), mock.patch("sys.stdout", io.StringIO()), \
+                    mock.patch.dict("os.environ", env):
+                publish.main()
+        return sent
+
+    def test_a_release_goes_to_every_clock(self):
+        (_, made), (_, done) = self.published()
+        self.assertEqual((made["draft"], made["prerelease"], done), (True, False, {"draft": False}))
+
+    def test_a_pre_release_stays_away_from_clocks(self):
+        """They skip it, and so does lenlin-clock, until it is made a release."""
+        (_, made), (_, done) = self.published(PRERELEASE="1")
+        self.assertEqual((made["draft"], made["prerelease"], done), (True, True, {"draft": False}))
 
 
 class UpstreamChanges(unittest.TestCase):
