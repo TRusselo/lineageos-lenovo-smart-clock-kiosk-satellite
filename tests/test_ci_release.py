@@ -192,7 +192,7 @@ class Publish(unittest.TestCase):
         return sent
 
     def test_a_release_goes_to_every_clock(self):
-        (_, made), (_, done) = self.published()
+        (_, made), (_, done) = self.published(PRERELEASE="")     # the pipeline may have it set
         self.assertEqual((made["draft"], made["prerelease"], done), (True, False, {"draft": False}))
 
     def test_a_pre_release_stays_away_from_clocks(self):
