@@ -41,7 +41,7 @@ The clock checks this project's [releases](https://github.com/TRusselo/lineageos
 
 The clock has room for two systems. It downloads the release, checks its checksum and signature, and writes it next to the running system, which takes about two minutes. Then it restarts into the new one. If the new system is damaged and cannot start, the clock goes back to the one before by itself, in about two minutes. If it starts but is not up after 15 minutes, the clock goes back too. That second case has only been tried on simulated clocks so far. If the clock hangs before that, unplug it and plug it in again: after up to seven failed starts, its bootloader goes back.
 
-On a clock without Kiosk Satellite, LineageOS's Updater in **Settings > System** finds the same releases. It is off otherwise.
+On a clock without Kiosk Satellite, LineageOS's Updater in **Settings > System** finds the same releases. It is off otherwise. It has not been tried on a clock yet, updating through Kiosk Satellite and Home Assistant has.
 
 `lenlin-clock` and `update` still work, over Wi-Fi and USB. Use version 0.1.1 or newer: older ones cannot update a clock that has updated itself. Kiosk Satellite updates separately.
 
