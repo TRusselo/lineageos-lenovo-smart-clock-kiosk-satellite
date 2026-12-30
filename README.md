@@ -24,6 +24,7 @@ Lenovo's drivers come from a public copy of its firmware ([blobs/cube](blobs/cub
 
 The clock keeps its partitions. Android's `product` goes on Lenovo's `oem` partition. The bootloader, the factory data and the keys in `kb` and `dkb` are never written.
 
+
 ## Installing
 
 **[Use the installer](docs/installer/GUIDE.md).** `lenlin-clock` takes a clock from Lenovo's own system or from the earlier [clock project](https://github.com/TRusselo/lenovo-clock-ha-kiosk) to LineageOS, from Windows, a Mac or Linux. It erases everything on the clock.
@@ -72,6 +73,8 @@ DEVICE=cube make check
 ```
 
 The build takes the kernel package from `workspace/downloads/cube/`. [kernel/cube](kernel/cube/README.md) says how to make it. Everything else is downloaded and checked against its sha256.
+
+[<img src="https://github.com/user-attachments/assets/2d889b1b-d810-42e5-834c-73a92b9e0966" width="25%">](https://buymeacoffee.com/hfaumogyb)   
 
 ## Credits
 
