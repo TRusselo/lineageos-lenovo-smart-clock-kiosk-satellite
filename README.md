@@ -33,6 +33,8 @@ On a real clock it has installed LineageOS over the earlier project, and updated
 
 For Kiosk Satellite to display best, and for Music Assistant to be usable, change the UI scale: **Kiosk Satellite > Settings > Device > Scale UI > 80**.
 
+If the clock runs hot, turn off the animation in your weather card, and avoid other content that moves all the time on the page you leave showing. On our clock, an animated weather card kept the processor at 85 to 88 °C. With the animation off, the same page ran at about 67 °C.
+
 ## Updates
 
 From the first release after 2026.12.8-r1, the clock updates itself. 2026.12.8-r1 cannot: run `lenlin-clock` once more and type `update`. Your apps and settings stay.
